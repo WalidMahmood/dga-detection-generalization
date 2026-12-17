@@ -1,6 +1,6 @@
 # Training — Baselines, Architectures & Final Benchmark
 
-Each notebook trains on the 32-family train split, validates on the 6 held-out val-unseen families, and never touches `test_unseen.csv` until the final evaluation notebook. All notebooks are committed **executed** (outputs intact); see [`docs/NOTEBOOK_GUIDE.md`](../docs/NOTEBOOK_GUIDE.md) for the full map, environments, and engineering log.
+Each notebook trains on the 32-family train split, validates on the 6 held-out val-unseen families, and never touches `test_unseen.csv` until the final evaluation script (`scripts/run_final_master_evaluation.py`). All notebooks are committed **executed** (outputs intact); see [`docs/NOTEBOOK_GUIDE.md`](../docs/NOTEBOOK_GUIDE.md) for the full map, environments, and engineering log.
 
 ## Notebooks
 
@@ -10,13 +10,13 @@ Each notebook trains on the 32-family train split, validates on the 6 held-out v
 | 02 | `02_xgboost_baseline.ipynb` | XGBoost (400 trees, depth 8, lr 0.05, `hist` on GPU) | Local RTX 3050 | `weights/xgb_best.pkl`, `results/baselines/xgb_metrics.json`, `figures/xgb_*.png` |
 | 03 | `03_dual_branch_v3.ipynb` | Dual-Branch v3 (4.39M): char BiLSTM + FastText word-sequence BiLSTM, gated fusion | Kaggle T4 16 GB, FP32, effective batch 128 | `weights/dual_branch_best.pt` |
 | 04 | `04_modernbert_finetune.ipynb` | ModernBERT-Base (149.6M) fine-tune, configured 4 epochs, scored at checkpoint-6000 (epoch 0.61), AdamW lr 3e-5, FP16 | Kaggle T4 16 GB | `weights/modernbertweights/` (HF format) |
-| 05 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)**: same branches + explicit 6D FastText pairwise-cosine coherence vector | Kaggle T4 16 GB | `weights/dual_branch_coherent_best.pt` |
-| 06 | `06_final_test_evaluation.ipynb` | Frozen test-unseen benchmark of all 7 systems; generates `reports/` figures, tables, metrics | Kaggle T4 / artifacts | `reports/{figures,tables,metrics}/` |
+| 05 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)**: smaller char encoder (1-layer BiLSTM, hidden 128) + word BiLSTM + explicit 6D FastText pairwise-cosine coherence vector | Kaggle T4 16 GB | `weights/dual_branch_coherent_best.pt` |
+| 06 | `06_final_test_evaluation.ipynb` | Displays the frozen test-unseen benchmark of all 7 systems from `reports/` (loads no model and no test CSV; the evaluation pass is `scripts/run_final_master_evaluation.py`) | Local | reads `reports/{figures,tables,metrics}/` |
 | — | `experiments/v2_gate_fix.ipynb`, `experiments/a1_mean_pool.ipynb` | Earlier executed dual-branch runs (validation only, no test scoring) | Kaggle T4 16 GB | not kept |
 
 ## Results by notebook
 
-Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass in `06_final_test_evaluation.ipynb`.
+Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass by `scripts/run_final_master_evaluation.py`.
 
 | Notebook | Model | Params | Val WL macro @0.5 | Test WL macro @0.5 | Weights file |
 |----------|-------|-------:|:-----------------:|:------------------:|--------------|
@@ -32,20 +32,20 @@ Notes: weights are not committed. `weights/dual_branch_best.pt` was re-scored on
 
 ## Shared protocol
 
-- **Checkpoint criterion:** macro recall on the val-unseen *wordlist* families (`suppobox`, `bigviktor`, `manuelita`), with a non-wordlist recall guardrail floor — rationale in [`docs/METHODOLOGY.md`](../docs/METHODOLOGY.md) §5.
-- **Sampling:** weighted sampler targets ~1:1 wordlist:non-wordlist per batch.
-- **Determinism:** `SEED=42` across Python/NumPy/PyTorch; char-dropout 5% (train only); label smoothing 0.05 in the deep models.
+- **Checkpoint criterion:** macro recall on the val-unseen *wordlist* families (`suppobox`, `bigviktor`, `manuelita`), for the three deep models; only v3 enforces a non-wordlist floor (0.60) — rationale in [`docs/METHODOLOGY.md`](../docs/METHODOLOGY.md) §5. RF and XGBoost are single fits.
+- **Sampling (dual-branch models):** weighted sampler, wordlist rows weighted 6.0 (v3) / 5.2 (Coherent); ≈39% / ≈35% of sampled rows are wordlist (not an exact 1:1).
+- **Determinism:** `SEED=42` across Python/NumPy/PyTorch; char-dropout 5% (train only) and soft targets 0.05/0.95 in the two dual-branch models (not ModernBERT).
 - **FastText:** `cc.en.300.bin`, frozen — never fine-tuned.
-- **Test discipline:** `test_unseen.csv` is loaded exactly once, in notebook 06, after every training decision is frozen.
+- **Test discipline:** no training notebook loads `test_unseen.csv`; it is read in `scripts/run_final_master_evaluation.py` (notebook 06 only displays that script's saved outputs).
 
 ## What the baseline notebooks print
 
-For **both train and val** (so overfitting is visible): per-class `classification_report`, accuracy, F1, ROC-AUC, PR-AUC, confusion matrices (`*_confusion_{train,val}.png`), ROC + PR curves (`*_curves_{train,val}.png`), per-family recall bars on val (wordlist vs non-wordlist color-coded), correlation heatmap, impurity/gain + permutation + SHAP importances (`*_feature_*.png`), and `results/baselines/*_feature_importance.csv`.
+For **both train and val** (so overfitting is visible): per-class `classification_report`, accuracy, F1, ROC-AUC, PR-AUC, confusion matrices (`*_confusion_{train,val}.png`), ROC + PR curves (`*_curves_{train,val}.png`), per-family recall bars on val (wordlist vs non-wordlist color-coded), correlation heatmap, impurity/gain + permutation + SHAP importances (`*_feature_*.png`).
 
 ## Reproducing
 
 1. Mount the dataset (see [`docs/DATASETS.md`](../docs/DATASETS.md)) and place `cc.en.300.bin` on the path.
-2. Run notebooks in order 01 → 02 → 03 → 04 → 05 → 06 on a ≥16 GB GPU (deep models ran on Kaggle T4).
+2. Run notebooks in order 01 → 02 → 03 → 04 → 05 on a ≥16 GB GPU (deep models ran on Kaggle T4); notebook 06 then displays the saved benchmark outputs.
 3. Or regenerate all figures/tables/metrics from checkpoints with `scripts/run_final_master_evaluation.py`, and verify the published numbers with `scripts/verify_results.py`.
 
 Model weights are reproducible from the notebooks and are not committed to the repository.

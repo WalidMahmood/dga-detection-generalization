@@ -1,6 +1,8 @@
 # DATA READINESS EVALUATION FOR TRAINING
 ## Leave-Families-Out Split v2 — Validation Report
 
+> **Scope note (audit):** this is a pre-training snapshot dated 2026-08-29. §§1–9 describe the data and were re-checked against `data/processed/*.csv` (corrections are inline). §§10–15 are the plan as it stood then, not what was run: the checkpoint criterion actually used was val wordlist *macro-recall* (not macro-F1), the fusion became a gated concatenation, no char-only or FastText-only baseline was built, and the final evaluation is `scripts/run_final_master_evaluation.py`. See the README and `docs/METHODOLOGY.md` for what was run.
+
 ---
 
 ## EXECUTIVE SUMMARY
@@ -26,10 +28,10 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 ## 2. WORDLIST vs NON-WORDLIST DISTRIBUTION
 
 ### Training Set (32 families)
-- **Non-Wordlist:** 509,947 samples (26 families, 81.0%)
-- **Wordlist:** 120,000 samples (6 families, 19.0%)
+- **Non-Wordlist:** 509,947 DGA samples (26 families, 81.0% of DGA rows)
+- **Wordlist:** 120,000 DGA samples (6 families, 19.0% of DGA rows; 9.5% of all train rows)
 - **⚠️ KNOWN IMBALANCE:** Family-count disparity (26 non-WL vs 6 WL) creates 80/20 volume ratio
-  - **MITIGATION:** Section 6 of Master Plan specifies stratified batch sampler targeting ~1:1 wordlist/non-wordlist per batch (Phase 3 implementation)
+  - **MITIGATION:** Section 6 of Master Plan specifies stratified batch sampler targeting ~1:1 wordlist/non-wordlist per batch (Phase 3 implementation; as implemented the weights are 6.0 / 5.2, giving ≈39% / ≈35% wordlist rows per sampled batch, see `docs/METHODOLOGY.md` §4)
 
 ### Validation Set (6 families)
 - Non-Wordlist: 6,000 (50.0%) — 3 families
@@ -63,11 +65,11 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 | Empty SLD strings | 0 | 0 | 0 | ✓ |
 | SLD length < 1 char | 0 | 0 | 0 | ✓ |
 | Non-ASCII entries | 0 | 0 | 0 | ✓ |
-| Missing values | 1 | 0 | 0 | ✓ (1 null in benign label column, non-critical) |
+| Missing values | 1 | 0 | 0 | ✓ (1 NaN in the `sld` column: the legitimate domain `nan.co.jp`, whose SLD "nan" pandas parses as missing; non-critical) |
 
 **Preprocessing Retention:** 99.99%+
 - Raw → Processed: 1,303,894 → 1,303,795 rows (-99 rows = -0.007%)
-- Only legitimate filtering applied (corrupted/oversized entries)
+- Only 99 single-character SLDs were dropped (no empty, non-ASCII or oversized entries; `eda/02_preprocessing.ipynb`)
 
 ---
 
@@ -76,12 +78,12 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 - **Total tokens:** 42 (4 special + 38 regular)
 - **Special tokens:** `<PAD>=0`, `<UNK>=1`, `<SOS>=2`, `<EOS>=3`
 - **Regular chars:** `-`, `0-9`, `_`, `a-z` (full domain name alphabet)
-- **OOV Rate:** 0 across all splits ✓
+- **OOV Rate:** 0 in train and test; val has 3 out-of-vocabulary characters (`'`, `)`, `|`) in 2 `manuelita` rows (recomputed on `data/processed/val_unseen.csv`; the original text said 0 in every split, and `evaluate_data_readiness.py` only printed its last split)
   - Train: 0 OOV characters
-  - Val: 0 OOV characters
+  - Val: 3 distinct OOV characters, 2 rows
   - Test: 0 OOV characters
 
-**Implications:** No encoding issues; Branch A (char-level Bi-LSTM) can process any domain without fallback tokens.
+**Implications:** Branch A (char-level Bi-LSTM) needs the `<UNK>` fallback only for those 2 val rows.
 
 ---
 
@@ -89,9 +91,9 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 
 **Exact-domain deduplication applied:**
 
-| Family | Split | Domains Removed | Reason |
+| Family | Split | Domains Removed | Reason (as originally written; `dedup_log.json` records counts only) |
 |--------|-------|-----------------|--------|
-| pykspa_noise | train | 499 | Overlap between pooled sources |
+| pykspa_noise | train | 499 | not recorded (`pykspa_noise` is UMUDGA-only, so not a UMUDGA/HF overlap) |
 | suppobox | val_unseen | 1 | UMUDGA + HF intersection |
 | pizd | test_unseen | 9 | Incomplete family overlap dedup |
 
@@ -108,7 +110,7 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 - Most families: ~20,000 samples each (per cap)
 - Exceptions:
   - `ccleaner`: 10,000 (smaller source pool)
-  - `pykspa`: 19,947 (499 deduplicated)
+  - `pykspa`: 19,947 (its source pool has 19,947 unique domains, below the cap; the 499 dedup removals are logged under `pykspa_noise`)
 - Wordlist families: gozi, rovnix, nymaim, banjori, charbot, deception
 
 ### Validation Families (6 total)
@@ -122,7 +124,7 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 - Wordlist: matsnu, ngioweb, pizd
 
 **Benchmark Alignment:**
-- **ngioweb & pizd:** Directly comparable to Leyva La O (2026) paper (same families, same ~2k samples)
+- **ngioweb & pizd:** two of the three families Leyva La O (2026) held out (the third, `bigviktor`, is a validation family here); recall vs their F1 and different training sets, so only contextually comparable
 - **matsnu:** Supplementary harder case (was in Leyva's training, not held out — lower expected performance)
 
 ---
@@ -177,16 +179,16 @@ All families meet minimum sample requirements:
 | Benchmark | Source | Value | Protocol |
 |-----------|--------|-------|----------|
 | **Floor** | Drichel et al. (2022) | 19.4% F1 | Leave-one-group-out macro-F1 |
-| **Ceiling** | Leyva La O (2026) | 80.9–84.6% F1 | Zero-shot on ngioweb/pizd |
+| **Ceiling** | Leyva La O (2026) | 80.9–84.6% F1 | Held-out bigviktor/ngioweb/pizd (per `docs/LITERATURE_REVIEW.md`) |
 
 **Your Test-Unseen Split Alignment:**
-1. **ngioweb + pizd:** Exactly match Leyva's zero-shot families → directly comparable
+1. **ngioweb + pizd:** two of Leyva's three held-out families (`bigviktor` is validation here) → contextual comparison only (recall vs F1)
 2. **matsnu:** Bonus harder case (they trained on it; you don't) → expect lower F1, demonstrates robustness
 3. **tinba + murofet:** Non-wordlist baselines
 
 **Checkpoint Strategy (Phase 4):**
-- **Primary metric:** Macro-F1 on **val-unseen wordlist families only** (suppobox, bigviktor, manuelita)
-- **Guardrail metric:** Non-wordlist val-unseen F1 (alert if significantly below baseline)
+- **Primary metric (as planned; the runs used macro-*recall*):** Macro-F1 on **val-unseen wordlist families only** (suppobox, bigviktor, manuelita)
+- **Guardrail metric (as planned; only v3 enforces a 0.60 non-wordlist recall floor):** Non-wordlist val-unseen F1 (alert if significantly below baseline)
 - Never optimize test-unseen (evaluate once, at the very end)
 
 ---
@@ -198,8 +200,8 @@ All families meet minimum sample requirements:
 | Splits frozen (no cross-split contamination) | ✓ | 0 exact-domain matches |
 | Class balance 1:1 in all splits | ✓ | Ratio ~1.0002 across the board |
 | Vocabulary built from train-only | ✓ | 42 tokens (4 special + 38 regular) |
-| No OOV issues (38 chars sufficient) | ✓ | 0 OOV in any split |
-| Test-unseen completely separated (NOT peeked) | ✓ | Marked frozen; no analysis until Phase 5 |
+| OOV characters | ⚠️ | 0 in train and test; 3 characters in 2 val `manuelita` rows |
+| Test-unseen kept out of training and model selection | ✓ | Marked frozen. Descriptive EDA (counts, lengths, per-family entropy, retention) was computed on all splits including test (`eda/01_eda_raw.ipynb`, `eda/03_eda_after_and_comparison.ipynb`), so it was not "not peeked" in that sense |
 | Wordlist/non-wordlist families properly split | ✓ | 6 WL in train; 3 each in val/test |
 | Version-grouped families kept together | ✓ | fobber/kraken/murofet/ranbyus/vawtrak/gozi/suppobox |
 | Benign 1:1 matched per split | ✓ | Top-1M style source (documented limitation) |
@@ -213,7 +215,7 @@ All families meet minimum sample requirements:
 
 ### Branch A: Character-Level Bi-LSTM
 - **Input:** SLD as sequence of integers (vocab indices 0-41)
-- **Vocab:** 42 tokens, 0 OOV across all splits
+- **Vocab:** 42 tokens, 0 OOV in train and test (3 chars in 2 val rows)
 - **Sequence lengths:** mean 12.07, range 2-63
 - **Ready:** Embed + BiLSTM architecture can begin immediately
 
@@ -239,7 +241,7 @@ All families meet minimum sample requirements:
 3. ✓ Preprocessing complete (lowercase, TLD-strip, dedup, non-ASCII drop, length filter)
 4. ✓ Character vocabulary built (38 regular chars, 42 total tokens)
 5. ✓ Benign balanced 1:1 per split
-6. ✓ EDA completed (22 figures, per-family stats, before/after comparison)
+6. ✓ EDA completed (29 figures, per-family stats, before/after comparison)
 
 **What must be implemented in Phase 2-3:**
 1. Wordninja DP segmentation pipeline
@@ -260,8 +262,8 @@ All families meet minimum sample requirements:
 ## 14. KEY INSIGHTS & RECOMMENDATIONS
 
 1. **Data Integrity:** 99.99%+ retention; preprocessing is minimal, high-quality
-2. **Balance:** Perfect 1:1 DGA:benign; wordlist underrepresented (19% train) by family count, not by design issue — requires stratified sampling
-3. **Evaluation Protocol:** Your test-unseen ngioweb/pizd are directly comparable to the cited 80.9–84.6% ceiling
+2. **Balance:** Perfect 1:1 DGA:benign; wordlist underrepresented (19% of train DGA rows) by family count, not by design issue — requires stratified sampling
+3. **Evaluation Protocol:** Your test-unseen ngioweb/pizd overlap with the cited study's held-out families; the 80.9–84.6% ceiling is F1 on a different protocol, so only a contextual comparison
 4. **Hard Cases:** manuelita (known hard family) in val-unseen gives visibility during tuning; matsnu as bonus
 5. **Benchmarking:** Clear floor (19.4%) and ceiling (80.9–84.6%); target: beat floor meaningfully, aim to match ceiling
 
@@ -270,7 +272,7 @@ All families meet minimum sample requirements:
 ## 15. NEXT IMMEDIATE STEPS
 
 1. **Phase 2A:** Implement wordninja DP segmentation + verify on sample SLDs
-2. **Phase 2B:** Download pretrained FastText `.bin` (recommend `cc.en.300d.bin`), test FastText-only baseline
+2. **Phase 2B:** Download pretrained FastText `.bin` (`cc.en.300.bin`), test FastText-only baseline (planned; never built)
 3. **Phase 3:** Implement stratified batch sampler (target 1:1 WL:non-WL)
 4. **Phase 3:** Dual-branch architecture + training loop
 5. **Parallel:** Kick off ModernBERT fine-tuning on Kaggle (time-sensitive)

@@ -60,7 +60,7 @@ This zero-day setting, rather than in-family accuracy, is the specific gap this 
 |---|---|---|---|---|
 | Zago, Gil Pérez & Martínez Pérez (2020) | Dataset construction, 49 hand-crafted features | UMUDGA — 50 families, 30M+ domains (Data in Brief 30; Computers & Security 92) | Introduced UMUDGA as a large-scale benchmark | N/A (dataset paper) |
 | Lison & Mavroeidis (2017) | Char-level GRU, joint 61-family training | DGArchive-derived (NISK) | Matsnu recall stayed low even in a joint model with strong aggregate F1, attributed to limited per-family examples | 15.8% recall (Matsnu, joint model) |
-| Plohmann et al. (2016) | DGA taxonomy + entropy analysis, 43 families | DGArchive, USENIX Security 2016 | Wordlist families have markedly lower entropy — why entropy detectors fail | Descriptive/taxonomic |
+| Plohmann et al. (2016) | DGA taxonomy + entropy analysis, 43 families | DGArchive, USENIX Security 2016 | Wordlist families have markedly lower entropy — why entropy detectors fail (not reproduced on this repo's corpus: wordlist-DGA SLDs have mean entropy 3.20 vs 2.81 for benign) | Descriptive/taxonomic |
 | Koh & Rhodes (2018) | Frozen ELMo embeddings + small classifier, TLD-stripped, DP-segmented input | OpenDNS + Abakumov/Bader repos; IEEE Big Data 2018 | Pretrained lexical knowledge lets a lightweight classifier detect wordlist DGAs from very few labeled examples | 89.5% / 91.2% TPR (Matsnu, 30/90 examples) — confirmed |
 | Cebere et al. (2024) | Meta-survey of 38 DGA papers vs 9 practicality assumptions | DGArchive family-level analysis; RAID 2024 | Per-family difficulty varies enormously; published assumptions often don't hold | Meta-analysis |
 | Drichel, von Brandt & Meyer (2022) | Context-free leave-one-group-out classification | DGArchive, ARES 2022 | Established the zero-day reference point for this project's floor | 19.444% median LOC F1 — confirmed |
@@ -79,7 +79,7 @@ Building on this foundation, the project trains a dual-branch frozen-FastText + 
 ## 8. Project Methodology (design decisions)
 
 ### 8.1 Datasets and data merging
-UMUDGA (Mendeley DOI 10.17632/y8ph45msv8.1) supplies all 26 non-wordlist training families plus 7 wordlist/wordlist-adjacent families; the Hugging Face release supplies the 5 families absent from UMUDGA (charbot, deception, manuelita, bigviktor, ngioweb). Multi-variant families (e.g. `gozi_gpl/luther/nasa/rfc4343`, `vawtrak_v1/v2/v3`) are collapsed to a single family label for split assignment, so no variant of a family can appear in both train and a held-out split. Full details: [`DATASETS.md`](DATASETS.md).
+UMUDGA (Mendeley DOI 10.17632/y8ph45msv8.1) supplies 38 of the 43 families (all 26 non-wordlist training families, the non-wordlist validation/test families, and 7 wordlist/wordlist-adjacent families); the Hugging Face release supplies the 5 families absent from UMUDGA (charbot, deception, manuelita, bigviktor, ngioweb). Multi-variant families (e.g. `gozi_gpl/luther/nasa/rfc4343`, `vawtrak_v1/v2/v3`) are collapsed to a single family label for split assignment, so no variant of a family can appear in both train and a held-out split. Full details: [`DATASETS.md`](DATASETS.md).
 
 ### 8.2 Wordlist vs non-wordlist classification
 Wordlist status follows the UMUDGA paper's † markings, supplemented by its collision analysis (nymaim, pizd wordlist-adjacent), banjori retained as a disputed/mixed case in training only, and charbot/deception/manuelita/bigviktor/ngioweb as wordlist per Leyva La O et al. (2026).
@@ -102,7 +102,7 @@ Train ≤ 20k/family (prevents 1M+-domain UMUDGA families from dominating gradie
 - **ModernBERT fine-tune on this project's exact split** — because the published 86.7%/80.9% numbers were measured on a different split; any claim about matching or exceeding ModernBERT requires training it on the same data this project's models see.
 
 ### 8.6 Training procedure
-Stratified batch sampler (~1:1 WL:NWL per batch); per-epoch evaluation on val-unseen (forward only); checkpoint on wordlist-family val macro-recall (not a blended aggregate — a blended metric could reward a checkpoint whose wordlist performance stagnates); non-wordlist tracked as guardrail; test-unseen evaluated exactly once after freezing.
+Weighted batch sampler (wordlist rows weighted 6.0 in v3 / 5.2 in Coherent, giving ≈39% / ≈35% wordlist rows per sampled batch, not an exact 1:1); per-epoch evaluation on val-unseen (forward only); checkpoint on wordlist-family val macro-recall (not a blended aggregate — a blended metric could reward a checkpoint whose wordlist performance stagnates); non-wordlist tracked as guardrail; test-unseen evaluated exactly once after freezing.
 
 ### 8.7 Benchmark scoreboard (verified anchors)
 
@@ -114,7 +114,7 @@ Stratified batch sampler (~1:1 WL:NWL per batch); per-epoch evaluation on val-un
 | Zero-day, leave-one-cluster-out, DGArchive families | Drichel, von Brandt & Meyer (2022) | 19.444% median F1 | True zero-day floor — confirmed exact figure |
 | ModernBERT, 8 known wordlist families (trained) | Leyva La O et al. (2026) | 86.7% F1 (avg.) | Full-pretraining ceiling, in-family |
 | ModernBERT, 3 unseen wordlist families (bigviktor, ngioweb, pizd) | Leyva La O et al. (2026) | 80.9% F1 (avg.) | Ceiling — directly comparable to this project's ngioweb/pizd results only |
-| **This project** — test-unseen wordlist (matsnu, ngioweb, pizd), zero exposure | Current work | see README §5 | Clear the 19.444% floor meaningfully; ngioweb/pizd comparable to the ceiling; matsnu under a strictly harder condition than the ceiling study attempted |
+| **This project** — test-unseen wordlist (matsnu, ngioweb, pizd), zero exposure | Current work | see README §5 | Recall on ngioweb+pizd is 45.45% (ModernBERT) / 37.75% (Coherent) at τ = 0.50; the floor and ceiling are F1 on different protocols, so these are not directly comparable. matsnu is under a harder condition than the ceiling study attempted |
 
 ## 9. Known Limitations
 
@@ -139,3 +139,5 @@ Stratified batch sampler (~1:1 WL:NWL per batch); per-epoch evaluation on val-un
 6. Plohmann, D., Yakdan, K., Klatt, M., Bader, J., & Gerhards-Padilla, E. (2016). A comprehensive measurement study of domain generating malware. *USENIX Security 2016*, 263–278.
 7. Zago, M., Gil Pérez, M., & Martínez Pérez, G. (2020). UMUDGA: A dataset for profiling algorithmically generated domain names in botnet detection. *Data in Brief*, 30, 105400. https://doi.org/10.1016/j.dib.2020.105400
 8. Zago, M., Gil Pérez, M., & Martínez Pérez, G. (2020). UMUDGA: A dataset for profiling DGA-based botnet. *Computers & Security*, 92, 101719. https://doi.org/10.1016/j.cose.2020.101719
+
+*Citation note:* the README (§13) cites the 19.4% floor as Drichel, Meuser & Meyer, RAID 2022, while reference 2 above is Drichel, von Brandt & Meyer, ARES 2022 (arXiv:2205.14940). The two are inconsistent; neither was verified against the paper in this audit, and external figures in this document were not re-checked.

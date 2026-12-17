@@ -11,16 +11,15 @@ authors:
 identifier: https://github.com/WalidMahmood/dga-detection-generalization
 repository-code: https://github.com/WalidMahmood/dga-detection-generalization
 abstract: >-
-  A leak-free Leave-Families-Out benchmark for zero-day wordlist-based Domain
-  Generation Algorithm (DGA) detection on 1.3M domains spanning 43 DGA
-  families. Seven systems are compared, including two proposed dual-branch
+  A Leave-Families-Out benchmark (family- and full-domain-disjoint splits) for
+  zero-day wordlist-based Domain Generation Algorithm (DGA) detection on 1.3M
+  domains spanning 43 DGA families. Seven systems are compared, including two dual-branch
   architectures (Dual-Branch v3, 4.39M parameters; Dual-Branch Coherent, 0.73M
   parameters, with an explicit 6-dimensional FastText pairwise-cosine coherence
   vector), a fine-tuned ModernBERT-Base (149.6M), and two soft-voting ensembles.
-  Under fully blind conditions the 0.73M coherence model outperforms the 149.6M
-  transformer on the hardest unseparated dictionary family (matsnu, +24.4%
-  relative recall), while the transformer dominates
-  aggregate F1 and benign specificity.
+  On the held-out family matsnu the 0.73M coherence model detects more domains
+  than the 149.6M transformer (+24.4% relative recall, single seed), while the
+  transformer is better on aggregate F1 and benign specificity.
 keywords:
   - DGA detection
   - domain generation algorithms

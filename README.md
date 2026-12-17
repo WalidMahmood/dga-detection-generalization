@@ -31,7 +31,7 @@ This repository contains the complete study: dataset construction, the leak-free
 
 ## 1. Overview & Contributions
 
-Wordlist-based DGAs (Matsnu, Ngioweb, Pizd, Suppobox, Gozi, …) build domains by concatenating real dictionary words — `sugarmouse.com`, `travel-orange-river.info` — instead of emitting pseudo-random strings. At the character level these domains are statistically indistinguishable from legitimate compound brands: identical length distributions, valid vowel–consonant structure, and *lower* Shannon entropy than benign traffic. Detectors built on entropy, n-grams, or character statistics therefore fail on exactly the families that matter most in practice.
+Wordlist-based DGAs (Matsnu, Ngioweb, Pizd, Suppobox, Gozi, …) build domains by concatenating real dictionary words — `sugarmouse.com`, `travel-orange-river.info` — instead of emitting pseudo-random strings. At the character level these domains look like pronounceable compound words. In this corpus (`data/processed/train.csv`) wordlist-DGA SLDs are still somewhat longer (mean 15.6 characters vs 10.3 for benign) and have higher per-string Shannon entropy (3.20 vs 2.81 bits), but the distributions overlap heavily, and the entropy / n-gram baselines in §5 recover only 7–12% of the unseen wordlist families.
 
 ```text
 Legitimate compound:   fishing-gear.com        -> semantically coherent words
@@ -42,17 +42,17 @@ The only signal that separates the two rows above is **word meaning** — invisi
 
 ### What this work contributes
 
-1. **A blind zero-day benchmark for wordlist DGAs.** A strict Leave-Families-Out (LFO) protocol over 43 DGA families + benign traffic (1.3M domains): model selection on 6 held-out validation families, and a single one-shot evaluation on 5 completely unseen test families — three of them wordlist, including the hardest case (`matsnu`, unseparated dictionary words).
-2. **Two novel dual-branch architectures, designed and ablated against each other:**
-   - **Dual-Branch v3** (4.39M parameters) — character BiLSTM + FastText word-sequence BiLSTM with learnable gated fusion (the ablation control), and
-   - **Dual-Branch Coherent** (0.73M parameters) — the same backbone plus an explicit **6-dimensional semantic coherence vector** (min/mean/max pairwise FastText cosine similarity of Viterbi-segmented words, token count, dictionary coverage, hyphen flag).
-3. **Two soft-voting ensembles** (ModernBERT + each dual-branch variant) designed as the deployable operating point for SOC use.
-4. **Empirical findings with a methodological point:** published wordlist-DGA numbers are inflated by training on the malware's own wordlist. Under fully blind conditions, even a fine-tuned 149.6M ModernBERT drops to 14.15% recall on `matsnu` — while the 0.73M coherence model beats it (17.60%). [Key findings →](docs/FINDINGS.md)
+1. **A blind zero-day benchmark for wordlist DGAs.** A strict Leave-Families-Out (LFO) protocol over 43 DGA families + benign traffic (1.3M domains): model selection on 6 held-out validation families, and a single one-shot evaluation on 5 completely unseen test families — three of them wordlist, including `matsnu`, the family with the lowest recall for ModernBERT and Coherent (91% of its SLDs are hyphen-joined dictionary words).
+2. **Two dual-branch architectures, compared against each other (single seed; the two differ in more than the coherence vector, see §4 and F2):**
+   - **Dual-Branch v3** (4.39M parameters) — character BiLSTM + FastText word-sequence BiLSTM with learnable gated fusion (the larger comparison model), and
+   - **Dual-Branch Coherent** (0.73M parameters) — a smaller variant of the same design (1-layer char encoder, different training recipe) plus an explicit **6-dimensional semantic coherence vector** (min/mean/max pairwise FastText cosine similarity of Viterbi-segmented words, token count, dictionary coverage, hyphen flag).
+3. **Two soft-voting ensembles** (ModernBERT + each dual-branch variant) evaluated as candidate operating points (no threshold tuning or deployment evaluation was run; see F6).
+4. **Empirical findings with a methodological point:** published wordlist-DGA numbers (e.g. Leyva La O et al.) are measured with other wordlist families in training, and this repo does not run the contrast that would quantify any inflation from that. Under fully blind conditions, a fine-tuned 149.6M ModernBERT reaches only 14.15% recall on `matsnu`, while the 0.73M coherence model reaches 17.60% (one seed). [Key findings →](docs/FINDINGS.md)
 
 ### Hypotheses
 
 - **H1 — Semantic coherence.** Pairwise cosine distance between segmented word tokens in a frozen embedding space is an orthogonal detection signal for artificial dictionary concatenations that does not require memorizing any family's wordlist.
-- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149.6M-parameter pretrained transformer on unseparated dictionary compounds.
+- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149.6M-parameter pretrained transformer on dictionary-compound families such as `matsnu` (tested on that one family only; see F3).
 
 ---
 
@@ -62,7 +62,7 @@ Two properties of the published literature motivate this benchmark's design:
 
 **Wordlist leakage.** Recent comparative studies of wordlist-DGA detection (e.g., Leyva La O et al., 2026 — the strongest published baseline, 80.9% F1 with ModernBERT) train on eight wordlist families that include `matsnu`, `suppobox`, and `manuelita`, then report generalization on the three families they held out (`bigviktor`, `ngioweb`, `pizd`). A model that has seen a family's dictionary does not learn "dictionary DGA" in general — it memorizes that malware's vocabulary. Botnet operators rotate dictionaries with one line of code; a detector that depends on having seen the list is defending against yesterday's malware.
 
-**Subword fluency.** Subword tokenizers (BPE/WordPiece) split concatenated dictionary words into frequent, grammatical fragments. To a transformer, `sugarmouse` looks exactly like fluent brand language. This is a structural blind spot of the architecture class, not a data-volume problem — and it is measurable under a protocol that never shows the family to the model.
+**Subword fluency.** Subword tokenizers (BPE/WordPiece) split concatenated dictionary words into frequent, grammatical fragments. A plausible concern is that, to a transformer, a string like `sugarmouse` reads as fluent brand language. That is a hypothesis: no tokenizer or attention analysis was run here, and ModernBERT's `matsnu` recall (14.15%) is low but not zero (F3).
 
 This work evaluates **everything under the harder condition**: no test family is ever seen in training or validation, and the checkpoint criterion itself is computed only on held-out validation families.
 
@@ -70,9 +70,9 @@ This work evaluates **everything under the harder condition**: no test family is
 
 ## 3. Dataset & Leak-Free Leave-Families-Out Protocol
 
-**Corpus:** 1,303,795 domains merged from [UMUDGA](https://doi.org/10.17632/y8ph45msv8.1) (Zago et al., 2020), the wordlist-DGA benchmark released with Leyva La O et al. (2026) (`Reynier/moe-wordlist-dga-models`), and Alexa Top-1M / Tranco benign domains. Full provenance, licensing, and the merge/dedup pipeline: [`docs/DATASETS.md`](docs/DATASETS.md).
+**Corpus:** 1,303,795 domains merged from [UMUDGA](https://doi.org/10.17632/y8ph45msv8.1) (Zago et al., 2020), the wordlist-DGA benchmark released with Leyva La O et al. (2026) (`Reynier/moe-wordlist-dga-models`), and benign domains from UMUDGA's `legit` list. Full provenance, licensing, and the merge/dedup pipeline: [`docs/DATASETS.md`](docs/DATASETS.md).
 
-**Preprocessing:** all domains reduced to pure second-level domains via `tldextract` (e.g., `mail.google.co.uk → google`), lowercased, exact-FQDN deduplicated, non-ASCII dropped, length bounded to 3–64. The character vocabulary (38 characters + 4 special tokens) is built **strictly from the training split**. An EDA suite in [`eda/`](eda) quantifies why this matters (TLD stripping collapses digit/hyphen artifacts to zero and drives dot frequency to exactly 0.0000%).
+**Preprocessing:** all domains reduced to pure second-level domains via `tldextract` (e.g., `mail.google.co.uk → google`), lowercased, exact-FQDN deduplicated, non-ASCII dropped, empty / single-character / >100-character SLDs dropped (resulting SLD length range: 2–63; 99 rows removed in total). The character vocabulary (38 characters + 4 special tokens) is built **strictly from the training split**. An EDA suite in [`eda/`](eda) quantifies why this matters (TLD stripping drives dot frequency from 6.66% to exactly 0.0000%; digit, hyphen and vowel ratios barely move: 0.0416 → 0.0411, 0.0066 → 0.0064, 0.308 → 0.308).
 
 ### Partitioning (43 DGA families, zero family overlap across splits)
 
@@ -93,10 +93,10 @@ Seven systems across three tiers were benchmarked. All deep models were trained 
 
 | Model | Type | Params | Input | Key hyperparameters | Checkpoint criterion |
 | :--- | :--- | :---: | :--- | :--- | :--- |
-| **Random Forest** | Classical ML | — | 11 handcrafted lexical features | 100 trees, Gini, class-weighted; fit on a 100k-row sample of train | val accuracy |
-| **XGBoost** | Gradient boosting | — | Same 11 features | `hist`, 400 trees, depth 8, lr 0.05 | val accuracy |
-| **Dual-Branch v3** | Deep (ablation control) | 4.39M | Char BiLSTM (128) + FastText word-seq BiLSTM (128), gated fusion | Adam lr 1e-4, 20 epochs, batch 128 (eff.), char-dropout 0.05 | val wordlist macro-recall + non-WL floor |
-| **Dual-Branch Coherent** | Deep + explicit semantics (**proposed**) | **0.73M** | Same branches + **6D FastText pairwise-cosine coherence vector** | BCE + label smoothing 0.05, Adam lr 3e-4, gated-attention fusion | val wordlist macro-recall + non-WL floor |
+| **Random Forest** | Classical ML | — | 11 handcrafted lexical features | 100 trees, Gini, class-weighted; fit on a 100k-row sample of train | single fit, no checkpoint selection |
+| **XGBoost** | Gradient boosting | — | Same 11 features | `hist` (GPU), 400 trees, depth 8, lr 0.05 | single fit, no checkpoint selection |
+| **Dual-Branch v3** | Deep (larger comparison model) | 4.39M | 2-layer char BiLSTM (hidden 320) + FastText word-seq BiLSTM (hidden 128), scalar gated fusion | AdamW lr 1e-4 (wd 5e-4), up to 20 epochs (early-stopped at 8), batch 64 × 2 accumulation, dropout 0.5, char-dropout 0.05, soft targets 0.05/0.95 | val wordlist macro-recall, with a 0.60 non-wordlist floor |
+| **Dual-Branch Coherent** | Deep + explicit semantics (**proposed**) | **0.73M** | 1-layer char BiLSTM (hidden 128) + word BiLSTM (hidden 128) + **6D FastText pairwise-cosine coherence vector** (→ MLP 6→64→64) | BCE, soft targets 0.05/0.95, AdamW lr 3e-4 (wd 1e-4), 8 epochs, batch 128, dropout 0.4, char-dropout 0.05, scalar gated fusion | val wordlist macro-recall (no non-wordlist floor enforced; non-WL recall is only printed) |
 | **ModernBERT-Base** | Pretrained transformer | 149.6M | BPE tokenized SLDs (max len 32) | Fine-tuned on the full 1.26M train set (configured: 4 epochs, ~39.4k steps), AdamW lr 3e-5, warmup 6%, FP16; scored at checkpoint-6000 (epoch 0.61) | val wordlist macro-recall |
 | **Ensemble 1** | Soft voting | 154.0M | 0.5·p(BERT) + 0.5·p(v3) | τ = 0.50 | — |
 | **Ensemble 2** | Soft voting | 150.3M | 0.5·p(BERT) + 0.5·p(Coherent) | τ = 0.50 | — |
@@ -105,18 +105,18 @@ Seven systems across three tiers were benchmarked. All deep models were trained 
 
 For an SLD segmented by `wordninja` (Viterbi, Zipfian-frequency DP) into words $\{w_1,\dots,w_k\}$ with unit-normalized FastText vectors $e(w_i)$, compute all pairwise cosine similarities $S=\{s_{ij} = \cos(e(w_i), e(w_j))\}$:
 
-1. $\min(S)$ — severe semantic divergence (near-zero for randomly concatenated words)
+1. $\min(S)$ — severe semantic divergence (expected to be low for unrelated words; not established: in the 8 hand-picked domains printed by the Coherent notebook, benign and DGA values overlap, see F2)
 2. $\text{mean}(S)$ — average relatedness
 3. $\max(S)$ — peak coherence
 4. $\min(1,\ k/6)$ — normalized token count
 5. $\min\!\big(1,\ \sum_i |w_i| / \max(L,1)\big)$ — dictionary coverage ratio
 6. $\mathbb{I}(\texttt{-} \in \text{SLD})$ — explicit delimiter flag
 
-Fusion is a learnable gate: $h_{\text{fused}} = g \odot h_{\text{char}} + (1-g) \odot h_{\text{word}}$ with $g=\sigma(W_g[h_{\text{char}}\|h_{\text{word}}])$, concatenated with the coherence vector before the classifier head.
+Fusion is a learnable scalar gate $g=\sigma(W_g[h_{\text{char}}\|h_{\text{word}}])$ (one value per domain; in the Coherent model the gate input also includes the coherence encoding) applied as $h_{\text{fused}} = [\,g\,h_{\text{char}} \,\|\, (1-g)\,h_{\text{word}}\,]$ — a concatenation, not a sum. The Coherent model appends a 64-d MLP encoding of the 6D vector (not gated) before the classifier head.
 
 <p align="center"><img src="reports/figures/model_architectures_comparison.png" width="760" alt="Dual-Branch v3 (4.39M) vs Dual-Branch Coherent (0.73M)"></p>
 
-> **Design history worth reading:** the v3 lineage went through a documented debugging arc — the original gated-fusion implementation computed the gate but discarded it (fused = plain concat), fixed by parameterizing the fusion as `g⊙h_char + (1−g)⊙h_word`; and a suspected model failure on `kraken` was root-caused to a data artifact (dynamic-DNS hostnames collapsing to ~499 unique SLDs), not the model. Full notebook-by-notebook account: [`docs/NOTEBOOK_GUIDE.md`](docs/NOTEBOOK_GUIDE.md).
+> **Design history worth reading:** the v3 lineage went through a documented debugging arc — the original gated-fusion implementation computed the gate but discarded it (fused = plain concat), fixed by scaling the branches before the head (`torch.cat([g*h_char, (1-g)*h_word])`); and a suspected model failure on `kraken` was attributed to a data artifact (its 2,000 val domains collapse to 499 unique SLDs, three dynamic-DNS hosts `mooo`/`dynserv`/`yi` accounting for 1,504 rows), not the model. Full notebook-by-notebook account: [`docs/NOTEBOOK_GUIDE.md`](docs/NOTEBOOK_GUIDE.md).
 
 ---
 
@@ -130,7 +130,7 @@ Frozen 19,998-domain test-unseen set (5 unseen families × 2,000 + 9,998 benign)
 
 ### Notebook → model → weights map
 
-Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass in [`06_final_test_evaluation.ipynb`](training/06_final_test_evaluation.ipynb).
+Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass by [`scripts/run_final_master_evaluation.py`](scripts/run_final_master_evaluation.py) (the notebook [`06_final_test_evaluation`](training/06_final_test_evaluation.ipynb) only displays its saved outputs; it loads no model and no test CSV).
 
 | Notebook | Model | Params | Val WL macro @0.5 | Test WL macro @0.5 | Weights file |
 | :--- | :--- | ---: | :---: | :---: | :--- |
@@ -186,13 +186,13 @@ Machine-readable copies: [`reports/metrics/complete_evaluation_metrics.json`](re
 
 ## 6. Analysis & Key Findings
 
-**F1 — Classical lexical features are obsolete for wordlist DGAs.** Random Forest reaches 11.67% and XGBoost 6.93% wordlist macro-recall; on `matsnu` XGBoost detects 19 of 2,000 domains (0.95%). Handcrafted statistics (entropy, vowel ratios, n-grams) are structurally blind to this family class.
+**F1 — Classical lexical features recover little of the unseen wordlist families.** Random Forest (fit on a 100k-row sample) reaches 11.67% and XGBoost 6.93% wordlist macro-recall; on `matsnu` XGBoost detects 19 of 2,000 domains (0.95%). Handcrafted statistics (entropy, vowel/consonant ratios, common-bigram/trigram ratios, length) do much better on the unseen non-wordlist families (93–94%).
 
-**F2 — The coherence vector does real work as an ablation.** Adding the explicit 6D vector to an identical dual-branch backbone — while *shrinking* the network 4.39M → 0.73M parameters — raises wordlist macro-recall 25.57% → 31.03% (**+5.46 points absolute, +21.4% relative**) and `matsnu` recall 15.70% → 17.60%. A gain from a *smaller* network cannot be explained by added capacity.
+**F2 — The Coherent model beats v3, but this is not a controlled ablation.** The 0.73M Coherent model reaches 31.03% wordlist macro-recall vs 25.57% for the 4.39M v3 (**+5.46 points absolute, +21.4% relative**) and `matsnu` recall 17.60% vs 15.70%. The two models differ in more than the coherence vector: v3 has a 2-layer, 320-unit char BiLSTM, dropout 0.5, lr 1e-4, batch 64 × 2 and a 0.60 non-wordlist floor (early-stopped at epoch 8); Coherent has a 1-layer, 128-unit char BiLSTM, dropout 0.4, lr 3e-4, batch 128, 8 epochs and no floor. Both best checkpoints are epoch 1, and there is one seed per model. The gain therefore cannot be attributed to the coherence vector alone; the smaller size only shows it is not explained by extra capacity.
 
-**F3 — The `matsnu` inversion: 0.73M beats 149.6M.** On unseparated dictionary words, Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative**. Mechanism: ModernBERT's BPE tokenizer renders `sugarmouse` as fluent, high-frequency subwords and scores it as benign brand language; `wordninja` recovers the constituent words and their near-zero pairwise FastText similarity exposes the artificial concatenation. On hyphenated families (`ngioweb`, `pizd`) the picture reverses — ModernBERT's web-scale pretraining wins (68.25%/22.65% vs 57.10%/18.40%).
+**F3 — The `matsnu` result: 0.73M beats 149.6M on one family.** On `matsnu` (91% of its SLDs contain one or two hyphens), Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative** (69 more detections; one seed, one family). *Why* is not established here. A hypothesis is that BPE subwords make concatenations look fluent to ModernBERT while low FastText similarity between the segmented words flags them; nothing in this repo tests it (no tokenizer or feature ablation, and the one notebook cell that prints coherence values covers 8 hand-picked domains in which benign and DGA values overlap). On `ngioweb` (68% hyphenated pronounceable pseudo-words) and `pizd` (no hyphens, English words) ModernBERT is ahead (68.25%/22.65% vs 57.10%/18.40%).
 
-**F4 — ModernBERT wins overall, and that is part of the result.** Best F1 (0.7372 vs 0.6799), ROC-AUC (0.8330), and benign specificity (95.56% — 444 false positives vs 1,377), because billions of web tokens give it a far better model of legitimate naming (e.g., real brand blends like `techradar`, `ticketmaster`). The honest summary: **the transformer dominates aggregate and specificity metrics; the coherence model dominates exactly where the zero-day threat model is hardest.**
+**F4 — ModernBERT wins overall, and that is part of the result.** Best F1 (0.7372 vs 0.6799), ROC-AUC (0.8330), and benign specificity (95.56% — 444 false positives vs 1,377), A likely reason is that web-scale pretraining gives it a better model of legitimate naming, but no error analysis of the false positives was run, so this is a hypothesis. The honest summary: **the transformer dominates aggregate and specificity metrics; the coherence model dominates exactly where the zero-day threat model is hardest.**
 
 **F5 — Efficiency per parameter.**
 
@@ -204,7 +204,7 @@ Machine-readable copies: [`reports/metrics/complete_evaluation_metrics.json`](re
 
 Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, trading 3.99 points of macro-recall and a higher false-positive rate for it. Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both dual-branch models load at inference, so this is a per-parameter comparison, not a deployment-size or CPU-feasibility claim; no latency or memory benchmark was run.
 
-**F6 — The ensemble is the deployable compromise.** Ensemble 2 (BERT + Coherent): 100.00% recall on unseen non-wordlist families, 94.88% benign specificity (512 false alarms), 34.25% wordlist macro-recall, 0.8085 ROC-AUC.
+**F6 — Soft-voting with ModernBERT did not improve on ModernBERT alone.** Ensemble 2 (BERT + Coherent): 100.00% recall on unseen non-wordlist families (ModernBERT 99.90%), but 34.25% wordlist macro-recall (35.02%), 94.88% benign specificity (95.56%; 512 vs 444 false alarms), F1 0.7310 (0.7372) and ROC-AUC 0.8085 (0.8330). Ensemble 1 (BERT + v3) is likewise below ModernBERT on wordlist macro-recall (32.88%), specificity (94.84%), F1 (0.7244) and AUC (0.7977). No threshold tuning or deployment evaluation was run, so neither ensemble is established as a deployable operating point.
 
 **F7 — Validation wordlist recall did not predict test wordlist recall for the dual-branch models.** Moving from the validation families to the unseen test families, every model except ModernBERT loses wordlist macro-recall: Random Forest 21.77% → 11.67% (↓10.10), XGBoost 16.17% → 6.93% (↓9.24), Dual-Branch v3 38.92% → 25.57% (↓13.35) and Dual-Branch Coherent 34.84% → 31.03% (↓3.81). Only ModernBERT rises, 26.05% → 35.02% (↑8.97). The validation ordering (v3 > Coherent > ModernBERT) is the reverse of the test ordering (ModernBERT > Coherent > v3). Caveats: one seed per model, three validation wordlist families of 2,000 domains each, and all three deep models' selected checkpoints come from within the first epoch (v3 and Coherent: epoch 1, after which validation wordlist recall fell; ModernBERT: step 6,000, epoch 0.61), so the validation ordering is weak evidence about test behaviour and these numbers do not show that selecting on `val_wordlist_macro_recall` picks structure that transfers. Full numbers: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
@@ -224,16 +224,16 @@ Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, tr
 
 ## 8. Publication Figures
 
-All figures at 300 DPI in [`reports/figures/`](reports/figures), generated by [`training/06_final_test_evaluation.ipynb`](training/06_final_test_evaluation.ipynb) and [`scripts/run_final_master_evaluation.py`](scripts/run_final_master_evaluation.py):
+All figures at 300 DPI in [`reports/figures/`](reports/figures), generated by [`scripts/run_final_master_evaluation.py`](scripts/run_final_master_evaluation.py) (figures 1–8; [`training/06_final_test_evaluation.ipynb`](training/06_final_test_evaluation.ipynb) only displays them) and [`scripts/generate_model_diagrams.py`](scripts/generate_model_diagrams.py) (the architecture figure):
 
 1. `fig1_roc_curves.png` — ROC curves, all 7 systems
 2. `fig2_pr_curves.png` — precision–recall curves with average precision
 3. `fig3_confusion_matrices_grid.png` — 7-panel confusion grid with exact counts
 4. `fig4_per_family_recall_barchart.png` — the `matsnu` inversion, visualized
 5. `fig5_benchmark_anchors_comparison.png` — results against the 19.4% / 80.9% literature anchors
-6. `fig6_threshold_tradeoff_curves.png` — wordlist recall vs benign specificity across τ ∈ [0.01, 0.99]
-7. `fig7_error_breakdown_donuts.png` — FP vs FN composition per architecture
-8. `fig8_radar_model_profile.png` — 6-axis model profile radar
+6. `fig6_threshold_tradeoff_curves.png` — wordlist recall vs benign specificity across τ ∈ [0.05, 0.95] (30 thresholds)
+7. `fig7_error_breakdown_donuts.png` — FP vs FN composition for four systems (Random Forest, ModernBERT, v3, Ensemble 1)
+8. `fig8_radar_model_profile.png` — 6-axis model profile radar for four systems (XGBoost, ModernBERT, v3, Ensemble 1; the "parameter efficiency" axis uses hand-entered scores, not computed values)
 9. `model_architectures_comparison.png` — the two proposed architectures, side by side
 
 ---
@@ -245,12 +245,14 @@ Stated plainly, so the results can be judged accurately:
 1. **Only 3 held-out wordlist test families.** Stronger than a single-family design, but per-family numbers are case studies, not a statistically robust average.
 2. **`manuelita` is a validation-time diagnostic, not a blind test case.** A deliberate derisking choice: it is a known-hard family, and keeping it in validation preserves an actionable read during training at the cost of a clean one-shot score.
 3. **Anchor comparisons are contextual, not exact.** Drichel et al.'s 19.4% is leave-one-cluster-out F1 over all DGArchive families; Leyva La O et al.'s 80.9% is F1 with eight wordlist families in training and measured on their held-out trio. Our recall numbers use a different metric and family mix. The defensible comparisons are internal (same protocol, same data) and on `ngioweb`+`pizd`, the only families the ceiling study genuinely held out.
-4. **`matsnu` is one family.** The inversion is a targeted finding on the single hardest unseparated-dictionary case, not a claim of general transformer inferiority.
+4. **`matsnu` is one family.** The `matsnu` result is a targeted finding on one hyphen-joined dictionary family, not a claim of general transformer inferiority.
 5. **Deterministic data.** UMUDGA domains are generated by executing each family's DGA with a fixed seed — realistic strings, but not live sinkhole traffic; registration-time and reputation signals are absent.
-6. **Benign set is "easy mode."** Alexa/Tranco top domains are structurally far from adversarial negatives; production FPR will be worse than measured here.
+6. **Benign set is "easy mode."** The benign set is UMUDGA's `legit` list of top domains, structurally far from adversarial negatives; production FPR will be worse than measured here.
 7. **Segmentation & embedding coverage.** `wordninja` uses unigram frequencies — boundary errors on rare or multilingual concatenations degrade the coherence vector; FastText embeddings are English-centric (IDNs and non-English wordlist DGAs need multilingual spaces).
 8. **Threshold calibration.** All reported numbers use τ = 0.50; SOC deployment requires tuning against a cost-sensitive false-positive budget (see `fig6` for the full trade-off curve).
 9. **Disputed/edge families in training.** `banjori`'s wordlist status is disputed (retained in training); `charbot` is an adversarially generated family included for robustness.
+10. **One run per model.** Every number is a single seed (`SEED=42`) with no confidence intervals; both dual-branch checkpoints are epoch 1 and ModernBERT's is step 6,000, so validation-based selection is weak (F7).
+11. **SLD overlap across splits.** Splits are disjoint on families and on full domain strings, but 1,311 val and 974 test SLDs also occur in train and 73 SLDs occur in both val and test (§3); this was not removed and its effect on the results was not measured.
 
 ---
 
@@ -280,11 +282,13 @@ dga-detection-generalization/
 │   ├── 03_dual_branch_v3.ipynb      #   Dual-Branch v3 (executed, Kaggle T4)
 │   ├── 04_modernbert_finetune.ipynb #   ModernBERT fine-tune (executed, Kaggle T4)
 │   ├── 05_dual_branch_coherent.ipynb #  Dual-Branch Coherent (executed, Kaggle T4)
-│   ├── 06_final_test_evaluation.ipynb # Frozen test-unseen benchmark (executed)
+│   ├── 06_final_test_evaluation.ipynb # Displays the frozen test benchmark outputs (executed locally)
 │   ├── experiments/                 #   Earlier executed runs, val only: v2_gate_fix, a1_mean_pool
-│   ├── figures/                     #   Baseline QA plots (RF/XGBoost diagnostics)
+│   ├── figures/                     #   Baseline QA plots (RF/XGBoost diagnostics) + copies of fig1-8
 │   ├── results/baselines/           #   rf_metrics.json, xgb_metrics.json
 │   └── weights/                     #   Model checkpoints (not redistributed)
+│
+├── paper/                           # LaTeX source, PDF and figures of the write-up
 │
 ├── reports/
 │   ├── figures/                     # 9 publication figures (300 DPI)
@@ -302,7 +306,7 @@ dga-detection-generalization/
 
 ## 11. Reproducibility
 
-**Environment.** Deep models were trained on Kaggle notebooks (Tesla T4 16 GB, Python 3.10/3.11, PyTorch 2.x, CUDA 12); classical baselines on a local RTX 3050 / CPU. All pipelines fix `SEED=42` (Python, NumPy, PyTorch). Dependency ranges in [`requirements.txt`](requirements.txt) document the library stack; Kaggle images provide compatible versions of all core packages.
+**Environment.** Deep models were trained on Kaggle notebooks (Tesla T4 16 GB; Python 3.12.13 per the notebook metadata, PyTorch 2.x); classical baselines and the final evaluation locally (RTX 3050 / CPU; Python 3.13.14 per the notebook metadata). All pipelines fix `SEED=42` (Python, NumPy, PyTorch). Dependency ranges in [`requirements.txt`](requirements.txt) document the library stack; Kaggle images provide compatible versions of all core packages.
 
 **Verify the reported numbers (no data or weights needed):**
 
@@ -317,7 +321,7 @@ python scripts/verify_results.py     # recomputes every table & derived claim fr
 
 **Re-run from scratch.** Three inputs are required and none are redistributed (size/licensing):
 
-1. **Dataset** — the merged LFO corpus is available at [`kaggle.com/datasets/walidmahmood/dga-merged-umudga-rhena`](https://www.kaggle.com/datasets/walidmahmood/dga-merged-umudga-rhena), or rebuild it from the public sources listed in [`docs/DATASETS.md`](docs/DATASETS.md) with `build_dataset.py` (set `DGA_DATA_ROOT` to your working directory).
+1. **Dataset** — the merged LFO corpus is available at [`kaggle.com/datasets/walidmahmood/dga-merged-umudga-rhena`](https://www.kaggle.com/datasets/walidmahmood/dga-merged-umudga-rhena) (the executed notebooks mounted it as `walidmahmood/dga-umudga-rhena-merged`; neither slug was checked online), or rebuild it from the public sources listed in [`docs/DATASETS.md`](docs/DATASETS.md) with `build_dataset.py` (set `DGA_DATA_ROOT` to your working directory). Caveat: as committed, `build_dataset.py` also drops cross-split duplicate SLDs, which the shipped CSVs keep, so a rebuild will not reproduce them row for row (not tested).
 2. **FastText** — `cc.en.300.bin` (FacebookAI, via fastText.cc).
 3. **Weights** — checkpoints (`training/weights/`) are reproducible by running the notebooks in order; they are not committed.
 
@@ -355,4 +359,4 @@ Machine-readable metadata: [`CITATION.cff`](CITATION.cff).
 6. J. J. Koh, B. Rhodes. *Inline Detection of Domain Generation Algorithms with Context-Sensitive Word Embeddings.* IEEE Big Data 2018. — frozen embeddings + word segmentation; the semantic-predecessor approach (30–100 labeled examples per family).
 7. B. Cebere, J. Flueren, S. Sebastián, D. Plohmann, C. Rossow. *Down to Earth! Guidelines for DGA-Based Malware Detection.* RAID 2024. — per-family difficulty varies enormously; caution for generalist evaluation.
 8. P. Bojanowski, E. Grave, A. Joulin, T. Mikolov. *Enriching Word Vectors with Subword Information.* TACL 5, 2017. — FastText.
-9. J. Devlin et al. *ModernBERT: Bringing BERT into the Modern Era.* arXiv:2412.13663, 2024.
+9. B. Warner, A. Chaffin, B. Clavié, O. Weller, et al. *Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference* (ModernBERT). arXiv:2412.13663, 2024.
