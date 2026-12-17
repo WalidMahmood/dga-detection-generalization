@@ -27,7 +27,7 @@ An earlier design held out *every* wordlist family. That was rejected: with no w
 
 ### Why `pizd` is in test-unseen
 
-`pizd` is one of only three families the strongest published baseline (Leyva La O et al., 2026) genuinely held out. Leaving it in training would have burned the single clean apples-to-apples comparison point against the 80.9% published ceiling. `ngioweb` was already test-only for the same reason.
+`pizd` is one of only three families the strongest published baseline (Leyva La O et al., 2025, under review) genuinely held out. Leaving it in training would have burned the single clean apples-to-apples comparison point against the 80.9% published ceiling. `ngioweb` was already test-only for the same reason.
 
 ### Why `manuelita` is in validation, not test
 

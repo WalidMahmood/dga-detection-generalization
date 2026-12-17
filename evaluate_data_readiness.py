@@ -194,7 +194,7 @@ with open('data/reports/pool_inventory.json') as f:
 print("\n[11] BENCHMARK ANCHORS & SPLITS (from CSE427 Master Plan)")
 print("-" * 80)
 print("Floor (Drichel et al. 2022):  19.4% macro-F1 (leave-one-group-out)")
-print("Ceiling (Leyva La O 2026):    80.9-84.6% F1 (their held-out set: bigviktor, ngioweb, pizd)")
+print("Ceiling (Leyva La O 2025, under review):    80.9-84.6% F1 (their held-out set: bigviktor, ngioweb, pizd)")
 print("  - Overlap with that set:    ngioweb, pizd (bigviktor is a val family here); recall vs F1, contextual only")
 print("  - Bonus harder case:        matsnu (in their train, not held out)")
 print("  - Val tuning bonus:         manuelita (known hard family, visible during selection)")
@@ -237,7 +237,7 @@ KEY INSIGHTS:
 3. Architecture readiness:
    - Branch A (char-level):  38-char vocab, OOV only in 2 val rows, SLD lengths 2-63 (mean 12)
    - Branch B (word-level):  Ready for wordninja DP segmentation + FastText
-4. Evaluation protocol: ngioweb/pizd overlap with Leyva La O (2026)'s held-out set (contextual only); matsnu is
+4. Evaluation protocol: ngioweb/pizd overlap with Leyva La O (2025, under review)'s held-out set (contextual only); matsnu is
    a harder case; manuelita handles model-selection hard-case visibility
 5. Critical next step: Implement stratified sampler targeting ~1:1 wordlist/non-wordlist
    per batch (Section 6 of Master Plan) to address 80/20 family-count imbalance

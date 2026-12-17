@@ -40,7 +40,7 @@ Working with Matsnu, Rovnix, Pizd, and Suppobox, they showed the model reliably 
 
 Cebere, Flueren, Sebastián, Plohmann and Rossow (2024) took a step back and meta-analyzed 38 published DGA detection papers against nine assumptions those papers implicitly rely on (e.g., a fixed number of samples being sufficient for any family, or generalist evaluation being representative of deployment). Their family-level analysis over DGArchive found that difficulty and the sample count needed for reliable detection vary enormously by family, and that many of the field's standard assumptions do not hold uniformly — an important methodological caution for how this project's own results should be interpreted and reported.
 
-Leyva La O, Catania and Gonzalez (2026) extended the semantic-approach comparison to modern large pretrained models, benchmarking LLaMA 3.2, Gemma 3, ModernBERT, and several specialized baselines (DomBertUrl, LA_Bin07, CNN, FANCI) across **eight wordlist families used for training** and **three additional families held out** for generalization testing (bigviktor, ngioweb, pizd). ModernBERT achieved the strongest average performance — 86.7% F1 on trained families, **80.9% F1 on the three genuinely unseen families** (this project's ceiling anchor). The paper also reports that a domain-specialized ("expert") training approach beats a generalist model by 9.4% F1 on familiar variants and by 30.2% F1 on unseen families, arguing focused training develops transferable linguistic patterns rather than family-specific memorization.
+Leyva La O, Catania and Gonzalez (2025, under review; figures from the authors' Hugging Face model card) extended the semantic-approach comparison to modern large pretrained models, benchmarking LLaMA 3.2, Gemma 3, ModernBERT, and several specialized baselines (DomBertUrl, LA_Bin07, CNN, FANCI) across **eight wordlist families used for training** and **three additional families held out** for generalization testing (bigviktor, ngioweb, pizd). ModernBERT achieved the strongest average performance — 86.7% F1 on trained families, **80.9% F1 on the three genuinely unseen families** (this project's ceiling anchor). The paper also reports that a domain-specialized ("expert") training approach beats a generalist model by 9.4% F1 on familiar variants and by 30.2% F1 on unseen families, arguing focused training develops transferable linguistic patterns rather than family-specific memorization.
 
 > **Unverified in this pass:** an earlier draft stated Manuelita was the hardest family even when trained on directly, citing 43.1% F1. That specific per-family figure could not be re-located in the sources checked during revision (only the aggregate 86.7%/80.9% numbers were confirmed across multiple independent sources). Do not cite the 43.1% figure until pulled from the paper's own tables.
 
@@ -48,7 +48,7 @@ Read together, these studies form a coherent progression: character-only models 
 
 ## 5. The Zero-Day Generalization Problem
 
-The studies above mostly evaluate models against wordlist families they were, in some form, exposed to. The more operationally realistic scenario is a family the model has never encountered at all. Drichel, von Brandt and Meyer (2022) established the standard reference point for this setting: a context-free, leave-one-group-out evaluation across real-world DGA families from DGArchive (ARES 2022). Their best-performing approach (Regex–Error Detection) achieves a **median leave-one-cluster-out F1-score of 19.444%** — the exact, confirmed source of this project's zero-day floor benchmark.
+The studies above mostly evaluate models against wordlist families they were, in some form, exposed to. The more operationally realistic scenario is a family the model has never encountered at all. Drichel, von Brandt and Meyer (2022) established the standard reference point for this setting: a context-free, leave-one-group-out evaluation across real-world DGA families from DGArchive (ARES 2022). Their best-performing approach (Regex–Error Detection) achieves a **median F1-score of 19.444%** (left-out-class F1 in a five-fold cross-validated leave-one-group-out evaluation over 94 DGArchive families) — the exact, confirmed source of this project's zero-day floor benchmark.
 
 The paper further explores class-incremental learning strategies for adapting an existing classifier as new families are discovered — underscoring that this is treated as an ongoing operational problem, not a one-off benchmark.
 
@@ -60,11 +60,11 @@ This zero-day setting, rather than in-family accuracy, is the specific gap this 
 |---|---|---|---|---|
 | Zago, Gil Pérez & Martínez Pérez (2020) | Dataset construction, 49 hand-crafted features | UMUDGA — 50 families, 30M+ domains (Data in Brief 30; Computers & Security 92) | Introduced UMUDGA as a large-scale benchmark | N/A (dataset paper) |
 | Lison & Mavroeidis (2017) | Char-level GRU, joint 61-family training | DGArchive-derived (NISK) | Matsnu recall stayed low even in a joint model with strong aggregate F1, attributed to limited per-family examples | 15.8% recall (Matsnu, joint model) |
-| Plohmann et al. (2016) | DGA taxonomy + entropy analysis, 43 families | DGArchive, USENIX Security 2016 | Wordlist families have markedly lower entropy — why entropy detectors fail (not reproduced on this repo's corpus: wordlist-DGA SLDs have mean entropy 3.20 vs 2.81 for benign) | Descriptive/taxonomic |
+| Plohmann et al. (2016) | DGA taxonomy + entropy analysis, 43 families | DGArchive, USENIX Security 2016 | Wordlist families have markedly lower entropy — why entropy detectors fail (not reproduced on this repo's corpus: wordlist-DGA SLDs have mean entropy 3.20 vs 2.81 for benign; the paper's text could not be read in the final citation check, so the attribution is unverified) | Descriptive/taxonomic |
 | Koh & Rhodes (2018) | Frozen ELMo embeddings + small classifier, TLD-stripped, DP-segmented input | OpenDNS + Abakumov/Bader repos; IEEE Big Data 2018 | Pretrained lexical knowledge lets a lightweight classifier detect wordlist DGAs from very few labeled examples | 89.5% / 91.2% TPR (Matsnu, 30/90 examples) — confirmed |
 | Cebere et al. (2024) | Meta-survey of 38 DGA papers vs 9 practicality assumptions | DGArchive family-level analysis; RAID 2024 | Per-family difficulty varies enormously; published assumptions often don't hold | Meta-analysis |
 | Drichel, von Brandt & Meyer (2022) | Context-free leave-one-group-out classification | DGArchive, ARES 2022 | Established the zero-day reference point for this project's floor | 19.444% median LOC F1 — confirmed |
-| Leyva La O, Catania & Gonzalez (2026) | Comparative expert-model study (LLaMA 3.2, Gemma 3, ModernBERT, DomBertUrl, LA_Bin07, CNN, FANCI) | UMUDGA + DGArchive + 360NetLab + CharBot; IEEE Latin America Transactions 24(1) | Pretrained transformers reach strong in-family accuracy; generalization gap to unseen families persists | 86.7% known / 80.9% unseen (ModernBERT) — this project's ceiling |
+| Leyva La O, Catania & Gonzalez (2025, under review) | Comparative expert-model study (LLaMA 3.2, Gemma 3, ModernBERT, DomBertUrl, LA_Bin07, CNN, FANCI) | UMUDGA + DGArchive + 360NetLab + CharBot; model card says "under review" | Pretrained transformers reach strong in-family accuracy; generalization gap to unseen families persists | 86.7% known / 80.9% unseen (ModernBERT) — this project's ceiling |
 
 ## 7. Gap in the Literature and Project Positioning
 
@@ -82,7 +82,7 @@ Building on this foundation, the project trains a dual-branch frozen-FastText + 
 UMUDGA (Mendeley DOI 10.17632/y8ph45msv8.1) supplies 38 of the 43 families (all 26 non-wordlist training families, the non-wordlist validation/test families, and 7 wordlist/wordlist-adjacent families); the Hugging Face release supplies the 5 families absent from UMUDGA (charbot, deception, manuelita, bigviktor, ngioweb). Multi-variant families (e.g. `gozi_gpl/luther/nasa/rfc4343`, `vawtrak_v1/v2/v3`) are collapsed to a single family label for split assignment, so no variant of a family can appear in both train and a held-out split. Full details: [`DATASETS.md`](DATASETS.md).
 
 ### 8.2 Wordlist vs non-wordlist classification
-Wordlist status follows the UMUDGA paper's † markings, supplemented by its collision analysis (nymaim, pizd wordlist-adjacent), banjori retained as a disputed/mixed case in training only, and charbot/deception/manuelita/bigviktor/ngioweb as wordlist per Leyva La O et al. (2026).
+Wordlist status follows the UMUDGA paper's † markings, supplemented by its collision analysis (nymaim, pizd wordlist-adjacent), banjori counted as wordlist and kept in training only (not independently verified; some sources list it as dictionary-based), and charbot/deception/manuelita/bigviktor/ngioweb as wordlist per Leyva La O et al. (2025, under review).
 
 ### 8.3 Train / Val-Unseen / Test-Unseen split
 Three-way family-level split (table in [`METHODOLOGY.md`](METHODOLOGY.md) §2). Two deliberate changes from an earlier draft:
@@ -111,9 +111,9 @@ Weighted batch sampler (wordlist rows weighted 6.0 in v3 / 5.2 in Coherent, givi
 | Matsnu recall, char-only GRU, joint 61-family training | Lison & Mavroeidis (2017) | ~15.8% | Floor — no lexical prior, limited per-family data |
 | Matsnu detection, frozen ELMo, 30 examples | Koh & Rhodes (2018) | 89.5% TPR @ 1:1000 FPR | Pretrained-lexical power *with labeled target-family examples* — confirmed |
 | Matsnu detection, frozen ELMo, 90 examples | Koh & Rhodes (2018) | 91.2% TPR @ 1:10,000 FPR | — confirmed |
-| Zero-day, leave-one-cluster-out, DGArchive families | Drichel, von Brandt & Meyer (2022) | 19.444% median F1 | True zero-day floor — confirmed exact figure |
-| ModernBERT, 8 known wordlist families (trained) | Leyva La O et al. (2026) | 86.7% F1 (avg.) | Full-pretraining ceiling, in-family |
-| ModernBERT, 3 unseen wordlist families (bigviktor, ngioweb, pizd) | Leyva La O et al. (2026) | 80.9% F1 (avg.) | Ceiling — directly comparable to this project's ngioweb/pizd results only |
+| Zero-day, leave-one-group-out, 94 DGArchive families | Drichel, von Brandt & Meyer (2022) | 19.444% median F1 | True zero-day floor — confirmed exact figure |
+| ModernBERT, 8 known wordlist families (trained) | Leyva La O et al. (2025, under review) | 86.7% F1 (avg.) | Full-pretraining ceiling, in-family |
+| ModernBERT, 3 unseen wordlist families (bigviktor, ngioweb, pizd) | Leyva La O et al. (2025, under review) | 80.9% F1 (avg.) | Ceiling — directly comparable to this project's ngioweb/pizd results only |
 | **This project** — test-unseen wordlist (matsnu, ngioweb, pizd), zero exposure | Current work | see README §5 | Recall on ngioweb+pizd is 45.45% (ModernBERT) / 37.75% (Coherent) at τ = 0.50; the floor and ceiling are F1 on different protocols, so these are not directly comparable. matsnu is under a harder condition than the ceiling study attempted |
 
 ## 9. Known Limitations
@@ -131,13 +131,13 @@ Weighted batch sampler (wordlist rows weighted 6.0 in v3 / 5.2 in Coherent, givi
 
 ## References
 
-1. Cebere, B., Flueren, J., Sebastián, S., Plohmann, D., & Rossow, C. (2024). Down to earth! Guidelines for DGA-based malware detection. *RAID 2024*, 147–165. https://doi.org/10.1145/3678890.3678913
-2. Drichel, A., von Brandt, J., & Meyer, U. (2022). Detecting unknown DGAs without context information. *ARES 2022*. arXiv:2205.14940.
+1. Cebere, B., Flueren, J., Sebastián, S., Plohmann, D., & Rossow, C. (2024). Down to earth! Guidelines for DGA-based malware detection. *RAID 2024*. https://doi.org/10.1145/3678890.3678913
+2. Drichel, A., von Brandt, J., & Meyer, U. (2022). Detecting unknown DGAs without context information. *ARES 2022*. arXiv:2205.14940, https://doi.org/10.1145/3538969.3538990.
 3. Koh, J. J., & Rhodes, B. (2018). Inline detection of domain generation algorithms with context-sensitive word embeddings. *IEEE Big Data 2018*, 2966–2971. https://doi.org/10.1109/BigData.2018.8622066
-4. Leyva La O, R., Catania, C. A., & Gonzalez, R. (2026). Expert selection for wordlist-based DGA detection. *IEEE Latin America Transactions*, 24(1), 33–42.
+4. Leyva La O, R., Catania, C. A., & Gonzalez, R. (2025). Expert selection for wordlist-based DGA detection: A systematic evaluation. Manuscript under review; figures from the Hugging Face model card `Reynier/moe-wordlist-dga-models` (the earlier "IEEE Latin America Transactions 24(1), 33–42" citation could not be verified).
 5. Lison, P., & Mavroeidis, V. (2017). Automatic detection of malware-generated domains with recurrent neural models. *NISK 2017*. arXiv:1709.07102.
 6. Plohmann, D., Yakdan, K., Klatt, M., Bader, J., & Gerhards-Padilla, E. (2016). A comprehensive measurement study of domain generating malware. *USENIX Security 2016*, 263–278.
 7. Zago, M., Gil Pérez, M., & Martínez Pérez, G. (2020). UMUDGA: A dataset for profiling algorithmically generated domain names in botnet detection. *Data in Brief*, 30, 105400. https://doi.org/10.1016/j.dib.2020.105400
 8. Zago, M., Gil Pérez, M., & Martínez Pérez, G. (2020). UMUDGA: A dataset for profiling DGA-based botnet. *Computers & Security*, 92, 101719. https://doi.org/10.1016/j.cose.2020.101719
 
-*Citation note:* the README (§13) cites the 19.4% floor as Drichel, Meuser & Meyer, RAID 2022, while reference 2 above is Drichel, von Brandt & Meyer, ARES 2022 (arXiv:2205.14940). The two are inconsistent; neither was verified against the paper in this audit, and external figures in this document were not re-checked.
+*Citation note:* Drichel, von Brandt & Meyer (ARES 2022, arXiv:2205.14940) was checked against the arXiv text: 19.444% is the median left-out-class F1 of "Regex – Error Detection" over 94 DGArchive families (the README's earlier "Drichel, Meuser & Meyer, RAID 2022" was wrong and is fixed). Also checked: Lison & Mavroeidis Table 4 (matsnu neural recall 0.158; 61 families in their conclusion), Koh & Rhodes (frozen ELMo, 89.5% at 1:1,000 FPR with 30 examples), Cebere et al. (38 papers, RAID 2024) and the Leyva La O model card (86.7% / 80.9% / 84.6%). Not verifiable: the Leyva La O publication venue, and the Plohmann entropy claim (see the Plohmann row).

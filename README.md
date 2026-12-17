@@ -60,7 +60,7 @@ The only signal that separates the two rows above is **word meaning** — invisi
 
 Two properties of the published literature motivate this benchmark's design:
 
-**Wordlist leakage.** Recent comparative studies of wordlist-DGA detection (e.g., Leyva La O et al., 2026 — the strongest published baseline, 80.9% F1 with ModernBERT) train on eight wordlist families that include `matsnu`, `suppobox`, and `manuelita`, then report generalization on the three families they held out (`bigviktor`, `ngioweb`, `pizd`). A model that has seen a family's dictionary does not learn "dictionary DGA" in general — it memorizes that malware's vocabulary. Botnet operators rotate dictionaries with one line of code; a detector that depends on having seen the list is defending against yesterday's malware.
+**Wordlist leakage.** Recent comparative studies of wordlist-DGA detection (e.g., Leyva La O et al., 2025, under review — the strongest published baseline, 80.9% F1 with ModernBERT per the authors' model card) train on eight wordlist families that include `matsnu`, `suppobox`, and `manuelita`, then report generalization on the three families they held out (`bigviktor`, `ngioweb`, `pizd`). A model that has seen a family's dictionary does not learn "dictionary DGA" in general — it memorizes that malware's vocabulary. Botnet operators rotate dictionaries with one line of code; a detector that depends on having seen the list is defending against yesterday's malware.
 
 **Subword fluency.** Subword tokenizers (BPE/WordPiece) split concatenated dictionary words into frequent, grammatical fragments. A plausible concern is that, to a transformer, a string like `sugarmouse` reads as fluent brand language. That is a hypothesis: no tokenizer or attention analysis was run here, and ModernBERT's `matsnu` recall (14.15%) is low but not zero (F3).
 
@@ -70,7 +70,7 @@ This work evaluates **everything under the harder condition**: no test family is
 
 ## 3. Dataset & Leak-Free Leave-Families-Out Protocol
 
-**Corpus:** 1,303,795 domains merged from [UMUDGA](https://doi.org/10.17632/y8ph45msv8.1) (Zago et al., 2020), the wordlist-DGA benchmark released with Leyva La O et al. (2026) (`Reynier/moe-wordlist-dga-models`), and benign domains from UMUDGA's `legit` list. Full provenance, licensing, and the merge/dedup pipeline: [`docs/DATASETS.md`](docs/DATASETS.md).
+**Corpus:** 1,303,795 domains merged from [UMUDGA](https://doi.org/10.17632/y8ph45msv8.1) (Zago et al., 2020), the wordlist-DGA benchmark released with Leyva La O et al. (2025, under review) (`Reynier/moe-wordlist-dga-models`), and benign domains from UMUDGA's `legit` list. Full provenance, licensing, and the merge/dedup pipeline: [`docs/DATASETS.md`](docs/DATASETS.md).
 
 **Preprocessing:** all domains reduced to pure second-level domains via `tldextract` (e.g., `mail.google.co.uk → google`), lowercased, exact-FQDN deduplicated, non-ASCII dropped, empty / single-character / >100-character SLDs dropped (resulting SLD length range: 2–63; 99 rows removed in total). The character vocabulary (38 characters + 4 special tokens) is built **strictly from the training split**. An EDA suite in [`eda/`](eda) quantifies why this matters (TLD stripping drives dot frequency from 6.66% to exactly 0.0000%; digit, hyphen and vowel ratios barely move: 0.0416 → 0.0411, 0.0066 → 0.0064, 0.308 → 0.308).
 
@@ -125,8 +125,8 @@ Fusion is a learnable scalar gate $g=\sigma(W_g[h_{\text{char}}\|h_{\text{word}}
 Frozen 19,998-domain test-unseen set (5 unseen families × 2,000 + 9,998 benign), single evaluation pass, τ = 0.50.
 
 **Literature anchors** (context, not apples-to-apples — metrics and family mixes differ, see [Limitations](#9-limitations--threats-to-validity)):
-- **Floor:** Drichel et al. (RAID 2022) — 19.4% F1 under leave-one-cluster-out across DGArchive families.
-- **Ceiling:** Leyva La O et al. (2026) — 80.9% F1 (ModernBERT) / 84.6% (DomBertUrl), with **eight wordlist families in training**; the only genuinely held-out families in that study were `bigviktor`, `ngioweb`, `pizd`.
+- **Floor:** Drichel et al. (ARES 2022) — 19.444% median F1 for their best approach under a five-fold cross-validated leave-one-group-out evaluation over 94 DGArchive families.
+- **Ceiling:** Leyva La O et al. (2025, under review) — 80.9% F1 (ModernBERT) / 84.6% (DomBertUrl), with **eight wordlist families in training**; the only genuinely held-out families in that study were `bigviktor`, `ngioweb`, `pizd`.
 
 ### Notebook → model → weights map
 
@@ -244,13 +244,13 @@ Stated plainly, so the results can be judged accurately:
 
 1. **Only 3 held-out wordlist test families.** Stronger than a single-family design, but per-family numbers are case studies, not a statistically robust average.
 2. **`manuelita` is a validation-time diagnostic, not a blind test case.** A deliberate derisking choice: it is a known-hard family, and keeping it in validation preserves an actionable read during training at the cost of a clean one-shot score.
-3. **Anchor comparisons are contextual, not exact.** Drichel et al.'s 19.4% is leave-one-cluster-out F1 over all DGArchive families; Leyva La O et al.'s 80.9% is F1 with eight wordlist families in training and measured on their held-out trio. Our recall numbers use a different metric and family mix. The defensible comparisons are internal (same protocol, same data) and on `ngioweb`+`pizd`, the only families the ceiling study genuinely held out.
+3. **Anchor comparisons are contextual, not exact.** Drichel et al.'s 19.4% is a median leave-one-group-out F1 over 94 DGArchive families; Leyva La O et al.'s 80.9% is F1 with eight wordlist families in training and measured on their held-out trio. Our recall numbers use a different metric and family mix. The defensible comparisons are internal (same protocol, same data) and on `ngioweb`+`pizd`, the only families the ceiling study genuinely held out.
 4. **`matsnu` is one family.** The `matsnu` result is a targeted finding on one hyphen-joined dictionary family, not a claim of general transformer inferiority.
-5. **Deterministic data.** UMUDGA domains are generated by executing each family's DGA with a fixed seed — realistic strings, but not live sinkhole traffic; registration-time and reputation signals are absent.
+5. **Deterministic data.** UMUDGA domains come from running each family's DGA in a controlled environment with fixed parameters (per the UMUDGA data descriptor) — realistic strings, but not live sinkhole traffic; registration-time and reputation signals are absent.
 6. **Benign set is "easy mode."** The benign set is UMUDGA's `legit` list of top domains, structurally far from adversarial negatives; production FPR will be worse than measured here.
 7. **Segmentation & embedding coverage.** `wordninja` uses unigram frequencies — boundary errors on rare or multilingual concatenations degrade the coherence vector; FastText embeddings are English-centric (IDNs and non-English wordlist DGAs need multilingual spaces).
 8. **Threshold calibration.** All reported numbers use τ = 0.50; SOC deployment requires tuning against a cost-sensitive false-positive budget (see `fig6` for the full trade-off curve).
-9. **Disputed/edge families in training.** `banjori`'s wordlist status is disputed (retained in training); `charbot` is an adversarially generated family included for robustness.
+9. **Family grouping is a judgement call.** The wordlist / non-wordlist labels are this repo's own grouping (see `docs/DATASETS.md`); `banjori` is counted as wordlist and kept in training, and some sources do list it as dictionary-based, but its wordlist status was not independently verified here. `charbot` is an adversarially generated family included for robustness.
 10. **One run per model.** Every number is a single seed (`SEED=42`) with no confidence intervals; both dual-branch checkpoints are epoch 1 and ModernBERT's is step 6,000, so validation-based selection is weak (F7).
 11. **SLD overlap across splits.** Splits are disjoint on families and on full domain strings, but 1,311 val and 974 test SLDs also occur in train and 73 SLDs occur in both val and test (§3); this was not removed and its effect on the results was not measured.
 
@@ -351,12 +351,12 @@ Machine-readable metadata: [`CITATION.cff`](CITATION.cff).
 
 ## 13. References
 
-1. A. Drichel, T. Meuser, U. Meyer. *On the Evaluation of DGA Detectors.* RAID 2022. — the 19.4% zero-day floor.
-2. R. Leyva La O, C. A. Catania, R. Gonzalez. *Expert Selection for Wordlist-Based DGA Detection.* IEEE Latin America Transactions 24(1), 2026. — the 80.9%/84.6% wordlist-trained ceiling; source of the `moe-wordlist-dga-models` dataset.
-3. D. Plohmann, K. Yakdan, M. Klatt, J. Bader, E. Gerhards-Padilla. *A Comprehensive Measurement Study of Domain Generating Malware.* USENIX Security 2016. — wordlist/permutation taxonomy, low wordlist entropy.
+1. A. Drichel, J. von Brandt, U. Meyer. *Detecting Unknown DGAs without Context Information.* ACM ARES 2022, arXiv:2205.14940 (DOI 10.1145/3538969.3538990). — the 19.444% zero-day floor (median F1 of the "Regex – Error Detection" approach; five-fold cross-validated leave-one-group-out over 94 DGArchive families).
+2. R. Leyva La O, C. A. Catania, R. Gonzalez. *Expert Selection for Wordlist-Based DGA Detection: A Systematic Evaluation.* Manuscript under review (2025); figures taken from the authors' Hugging Face model card `Reynier/moe-wordlist-dga-models`. — the 80.9%/84.6% wordlist-trained ceiling; source of the `moe-wordlist-dga-models` dataset. (Earlier drafts cited this as IEEE Latin America Transactions 24(1), 2026; no such publication could be verified.)
+3. D. Plohmann, K. Yakdan, M. Klatt, J. Bader, E. Gerhards-Padilla. *A Comprehensive Measurement Study of Domain Generating Malware.* USENIX Security 2016, pp. 263–278. — taxonomy of DGA seed types including wordlist-based DGAs. (An earlier draft attributed a "low wordlist entropy" finding to it; that could not be verified and is not reproduced in this repo's data.)
 4. M. Zago, M. Gil Pérez, G. Martínez Pérez. *UMUDGA: A Dataset for Profiling Algorithmically Generated Domain Names in Botnet Detection.* Data in Brief 30, 2020 + Computers & Security 92, 2020.
 5. P. Lison, V. Mavroeidis. *Automatic Detection of Malware-Generated Domains with Recurrent Neural Models.* NISK 2017. — matsnu recall 0.158 in a joint 61-family char-GRU.
-6. J. J. Koh, B. Rhodes. *Inline Detection of Domain Generation Algorithms with Context-Sensitive Word Embeddings.* IEEE Big Data 2018. — frozen embeddings + word segmentation; the semantic-predecessor approach (30–100 labeled examples per family).
-7. B. Cebere, J. Flueren, S. Sebastián, D. Plohmann, C. Rossow. *Down to Earth! Guidelines for DGA-Based Malware Detection.* RAID 2024. — per-family difficulty varies enormously; caution for generalist evaluation.
+6. J. J. Koh, B. Rhodes. *Inline Detection of Domain Generation Algorithms with Context-Sensitive Word Embeddings.* IEEE Big Data 2018, pp. 2966–2971. — frozen ELMo embeddings + `wordninja` segmentation after TLD stripping; the semantic-predecessor approach (30–90 labeled DGA examples; 89.5% matsnu detection at 1:1,000 FPR with 30).
+7. B. Cebere, J. Flueren, S. Sebastián, D. Plohmann, C. Rossow. *Down to Earth! Guidelines for DGA-Based Malware Detection.* RAID 2024 (DOI 10.1145/3678890.3678913). — meta-analysis of 38 DGA detection papers against nine practicality assumptions; concludes most approaches rest on a fragile basis.
 8. P. Bojanowski, E. Grave, A. Joulin, T. Mikolov. *Enriching Word Vectors with Subword Information.* TACL 5, 2017. — FastText.
 9. B. Warner, A. Chaffin, B. Clavié, O. Weller, et al. *Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference* (ModernBERT). arXiv:2412.13663, 2024.

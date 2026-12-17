@@ -10,10 +10,10 @@ The benchmark corpus is 1,303,795 labeled domains (43 DGA families + benign), co
 - **What:** 50 malware DGA family folders + benign/legit class; 30M+ labeled domains.
 - **Where:** Mendeley Data, DOI [10.17632/y8ph45msv8.1](https://doi.org/10.17632/y8ph45msv8.1); companion papers in *Data in Brief* 30:105400 and *Computers & Security* 92:101719.
 - **Supplies:** 38 of the 43 families (all but the five Hugging Face-only families below, per `data/reports/pool_inventory.json`): all 26 non-wordlist training families, the non-wordlist validation/test families (`kraken`, `ranbyus`, `zeus-newgoz`, `tinba`, `murofet`), and 7 wordlist/wordlist-adjacent families (`gozi`, `rovnix`, `nymaim`, `pizd`, `banjori`, `matsnu`, `suppobox`). `ccleaner` and `pykspa_noise` come from UMUDGA only.
-- **Known property (stated in limitations):** domains are generated deterministically by executing each family's DGA with fixed seeds — realistic strings, not live sinkhole captures.
+- **Known property (stated in limitations):** domains are generated deterministically by running each family's DGA in a controlled environment with fixed parameters (per the UMUDGA data descriptor) — realistic strings, not live sinkhole captures.
 
-### Reynier/moe-wordlist-dga-models — Leyva La O, Catania & Gonzalez (2026)
-- **What:** the dataset release accompanying *Expert Selection for Wordlist-Based DGA Detection* (IEEE Latin America Transactions 24(1)), on [Hugging Face](https://huggingface.co/datasets/Reynier/moe-wordlist-dga-models).
+### Reynier/moe-wordlist-dga-models — Leyva La O, Catania & Gonzalez (2025, under review)
+- **What:** the dataset release accompanying *Expert Selection for Wordlist-Based DGA Detection* (the model card says "under review"; no published venue could be verified), on [Hugging Face](https://huggingface.co/datasets/Reynier/moe-wordlist-dga-models).
 - **Supplies:** the 5 wordlist families absent from UMUDGA (`charbot`, `deception`, `manuelita`, `bigviktor`, `ngioweb`).
 - **Note:** the two sources overlap on some families (e.g. `matsnu` 133,456, `pizd` 9,559, `nymaim` 225,801 shared domains per `pool_inventory.json`), which is why deduplication operates on domain strings, not family names (§3).
 
@@ -23,7 +23,7 @@ The benchmark corpus is 1,303,795 labeled domains (43 DGA families + benign), co
 
 ## 2. Family classification (wordlist vs non-wordlist)
 
-Wordlist status follows the UMUDGA paper's own † markings (`gozi`, `matsnu`, `rovnix`, `suppobox` confirmed) plus its collision analysis (`nymaim`, `pizd` wordlist-adjacent), with `banjori` retained as a disputed/mixed case in training only. `charbot`, `deception`, `manuelita`, `bigviktor`, `ngioweb` are wordlist per Leyva La O et al. (2026).
+Wordlist status follows the UMUDGA paper's own † markings (`gozi`, `matsnu`, `rovnix`, `suppobox` confirmed) plus its collision analysis (`nymaim`, `pizd` wordlist-adjacent), with `banjori` counted as wordlist and kept in training only (its wordlist status was not independently verified here; some sources list it as dictionary-based). `charbot`, `deception`, `manuelita`, `bigviktor`, `ngioweb` are wordlist per Leyva La O et al. (2025, under review).
 
 ## 3. Merge & dedup rules
 
@@ -58,4 +58,4 @@ Run by `evaluate_data_readiness.py`; full report in [`DATA_READINESS_EVALUATION.
 
 ## 7. Licensing & attribution
 
-This repository ships **code, splits metadata, and evaluation artifacts only** — not the datasets themselves. If you use the merged corpus, you must also cite the three sources above (UMUDGA per its DOI, including its `legit` list; the Leyva La O et al. 2026 paper for the HF release). Dataset licensing follows the original sources.
+This repository ships **code, splits metadata, and evaluation artifacts only** — not the datasets themselves. If you use the merged corpus, you must also cite the three sources above (UMUDGA per its DOI, including its `legit` list; the Leyva La O et al. manuscript/model card for the HF release). Dataset licensing follows the original sources.

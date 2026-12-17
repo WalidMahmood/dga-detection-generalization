@@ -124,7 +124,7 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 - Wordlist: matsnu, ngioweb, pizd
 
 **Benchmark Alignment:**
-- **ngioweb & pizd:** two of the three families Leyva La O (2026) held out (the third, `bigviktor`, is a validation family here); recall vs their F1 and different training sets, so only contextually comparable
+- **ngioweb & pizd:** two of the three families Leyva La O (2025, under review) held out (the third, `bigviktor`, is a validation family here); recall vs their F1 and different training sets, so only contextually comparable
 - **matsnu:** Supplementary harder case (was in Leyva's training, not held out — lower expected performance)
 
 ---
@@ -179,7 +179,7 @@ All families meet minimum sample requirements:
 | Benchmark | Source | Value | Protocol |
 |-----------|--------|-------|----------|
 | **Floor** | Drichel et al. (2022) | 19.4% F1 | Leave-one-group-out macro-F1 |
-| **Ceiling** | Leyva La O (2026) | 80.9–84.6% F1 | Held-out bigviktor/ngioweb/pizd (per `docs/LITERATURE_REVIEW.md`) |
+| **Ceiling** | Leyva La O (2025, under review) | 80.9–84.6% F1 | Held-out bigviktor/ngioweb/pizd (per `docs/LITERATURE_REVIEW.md`) |
 
 **Your Test-Unseen Split Alignment:**
 1. **ngioweb + pizd:** two of Leyva's three held-out families (`bigviktor` is validation here) → contextual comparison only (recall vs F1)
