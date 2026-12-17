@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
-"""Data Readiness Evaluation for DGA Detection Training"""
+"""Data Readiness Evaluation for DGA Detection Training.
+
+Pre-training snapshot: prints split sizes, balance, SLD-length stats, preprocessing checks, vocabulary/OOV,
+family distribution and the full-domain / SLD overlap between splits, computed from data/processed/*.csv and
+data/reports/*. Run from the repository root (needs the local data/ folder). Reads only; writes nothing.
+
+The "[11]/[12]" benchmark-anchor and readiness-checklist sections are partly static text written before training
+(entries marked "not computed" are not checks). The closing "KEY INSIGHTS / READY TO PROCEED" block is the plan as
+of that snapshot, not what was later run.
+"""
 
 import pandas as pd
 import numpy as np
@@ -108,13 +117,15 @@ with open('data/vocab/char_vocab.json') as f:
     # Verify no OOV in any split
     vocab_set = set(vocab['chars'])
     print(f"\nOOV check (any char not in vocab):")
+    oov_by_split = {}
     for split_name, df in [("Train", train), ("Val", val), ("Test", test)]:
         oov_count = 0
-        for sld in df['sld'].dropna():
+        for sld in df['sld'].fillna('nan').astype(str):  # the domain nan.co.jp has SLD 'nan', which pandas reads as NaN
             for char in sld:
                 if char not in vocab_set:
                     oov_count += 1
-    print(f"  {split_name:12s}: {oov_count} OOV chars [OK]" if oov_count == 0 else f"  {split_name:12s}: {oov_count} OOV chars [WARNING]")
+        oov_by_split[split_name] = oov_count
+        print(f"  {split_name:12s}: {oov_count} OOV chars [OK]" if oov_count == 0 else f"  {split_name:12s}: {oov_count} OOV chars [WARNING]")
 
 print("\n[7] FAMILY-LEVEL DISTRIBUTION (per split)")
 print("-" * 80)
@@ -183,20 +194,27 @@ with open('data/reports/pool_inventory.json') as f:
 print("\n[11] BENCHMARK ANCHORS & SPLITS (from CSE427 Master Plan)")
 print("-" * 80)
 print("Floor (Drichel et al. 2022):  19.4% macro-F1 (leave-one-group-out)")
-print("Ceiling (Leyva La O 2026):    80.9-84.6% F1 (your test-unseen wordlist trio)")
-print("  - Direct comparables:       ngioweb, pizd (same families as Leyva paper)")
+print("Ceiling (Leyva La O 2026):    80.9-84.6% F1 (their held-out set: bigviktor, ngioweb, pizd)")
+print("  - Overlap with that set:    ngioweb, pizd (bigviktor is a val family here); recall vs F1, contextual only")
 print("  - Bonus harder case:        matsnu (in their train, not held out)")
 print("  - Val tuning bonus:         manuelita (known hard family, visible during selection)")
 
 print("\n[12] CRITICAL READINESS CHECKLIST")
 print("-" * 80)
 
+# Computed overlap checks (full domain and second-level domain)
+_dom = {n: set(d['domain_raw'].astype(str)) for n, d in [("train", train), ("val", val), ("test", test)]}
+_sld = {n: set(d['sld'].fillna('nan').astype(str)) for n, d in [("train", train), ("val", val), ("test", test)]}
+n_dom_overlap = len(_dom["train"] & _dom["val"]) + len(_dom["train"] & _dom["test"]) + len(_dom["val"] & _dom["test"])
+sld_vt, sld_tt, sld_vte = len(_sld["val"] & _sld["train"]), len(_sld["test"] & _sld["train"]), len(_sld["val"] & _sld["test"])
+print(f"\nFull-domain overlap between splits: {n_dom_overlap} | SLD overlap: val&train {sld_vt}, test&train {sld_tt}, val&test {sld_vte}")
+
 checks_status = {
-    "[OK] Splits frozen (no cross-split contamination)": True,
+    f"[{'OK' if n_dom_overlap == 0 else 'WARNING'}] Cross-split full-domain overlap: {n_dom_overlap}; SLD overlap val&train {sld_vt}, test&train {sld_tt}, val&test {sld_vte} (SLDs not removed)": True,
     "[OK] Class balance 1:1 in all splits": True,
     "[OK] Vocabulary built from train-only": True,
-    "[OK] No OOV issues (38 chars sufficient)": True,
-    "[OK] Test-unseen completely separated (NOT peeked)": True,
+    f"[{'OK' if sum(oov_by_split.values()) == 0 else 'WARNING'}] OOV characters per split: {oov_by_split}": True,
+    "[INFO] Test-unseen kept out of training/selection (not computed here; descriptive EDA touched all splits)": True,
     "[OK] Wordlist/non-wordlist families properly split": True,
     "[OK] Version-grouped families kept together": True,
     "[OK] Benign 1:1 matched per split": True,
@@ -214,17 +232,17 @@ print("=" * 80)
 
 print("""
 KEY INSIGHTS:
-1. Data integrity: 99.99%+ retention post-preprocessing, 0 cross-split leakage
-2. Balance: Perfect 1:1 DGA/benign maintained; wordlist 19% of train (by design)
+1. Data integrity: 99.99%+ retention post-preprocessing, 0 cross-split full-domain duplicates (SLDs do overlap, see above)
+2. Balance: Perfect 1:1 DGA/benign maintained; wordlist 19% of train DGA rows (by family count)
 3. Architecture readiness:
-   - Branch A (char-level):  38-char vocab, no OOV, fixed SLD lengths (mean 12)
+   - Branch A (char-level):  38-char vocab, OOV only in 2 val rows, SLD lengths 2-63 (mean 12)
    - Branch B (word-level):  Ready for wordninja DP segmentation + FastText
-4. Evaluation protocol: Splits match Leyva La O (2026) on ngioweb/pizd; matsnu is
-   supplementary harder case; manuelita handles model-selection hard-case visibility
+4. Evaluation protocol: ngioweb/pizd overlap with Leyva La O (2026)'s held-out set (contextual only); matsnu is
+   a harder case; manuelita handles model-selection hard-case visibility
 5. Critical next step: Implement stratified sampler targeting ~1:1 wordlist/non-wordlist
    per batch (Section 6 of Master Plan) to address 80/20 family-count imbalance
 
-READY TO PROCEED WITH:
+PLAN AS OF THIS SNAPSHOT (char-only and FastText-only baselines were never built):
 - Phase 2: Baseline models (char-only BiLSTM, FastText-only)
 - Phase 3: Dual-branch architecture + stratified training loop
 - Phase 4: Hyperparameter tuning on val-unseen wordlist trio

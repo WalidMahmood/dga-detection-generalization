@@ -431,6 +431,10 @@ print(f"Would drop {mask_drop.sum()} rows due to empty/single/non-ascii/>100")
 df_proc_filtered = df_proc[~mask_drop].copy()
 print(f"After filter: {len(df_proc_filtered)} (removed {len(df_proc)-len(df_proc_filtered)})")
 
+# NOTE (audit): this SLD dedup is NOT reflected in the shipped data/processed/*.csv. Those files keep SLD duplicates across
+# splits (1,311 val / 974 test SLDs also in train, 73 shared by val and test; eda/02_preprocessing.ipynb says they are retained
+# "otherwise we'd lose 27k rows"), so re-running this script will not reproduce the shipped CSVs row for row. Which version of the
+# pipeline produced the shipped files is not recorded.
 # Dedup by sld within and across splits (stricter than domain_raw dedup)
 # First dedup by exact domain_raw already done; now dedup by sld+TLD? Master says dedup by exact domain string within and across splits.
 # But we additionally check sld collision across splits (different TLD same SLD) - this could hide leakage.

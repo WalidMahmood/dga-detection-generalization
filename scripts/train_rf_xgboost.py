@@ -2,9 +2,12 @@
 """
 RF & XGBoost Baselines for DGA Killer — Lexical Features
 - Master Plan §5 baseline #1 (hand-crafted: entropy, n-gram, length, digit/vowel/hyphen)
-- Train on TRAIN (32 fam), validate on VAL-UNSEEN (6 new fam), save best on val wordlist macro-F1
-- RTX 3050: RF CPU, XGBoost gpu_hist (CUDA) — fits 8GB easily, domains are short
-- Outputs: best_weights/*.pkl, metrics.json, detailed plots (confusion, ROC, PR, per-family F1, feature importance/SHAP)
+- Train on TRAIN (32 fam), validate on VAL-UNSEEN (6 new fam); records val wordlist macro-recall (mean recall over suppobox/bigviktor/manuelita)
+- RTX 3050: RF CPU, XGBoost CUDA (`hist`, device=cuda; `gpu_hist` fallback) — fits 8GB easily, domains are short
+- NOTE: the committed baseline results (training/results/baselines/, training/weights/rf_best.pkl, xgb_best.pkl) come from
+  notebooks 01 and 02, not from this script. They differ: the notebook RF uses 100 trees fit on a 100k-row sample of train,
+  while this script uses 300 trees on the full train split. Outputs here go to <DGA_DATA_ROOT>/results/baselines/<model>/.
+- Outputs: best_weights.pkl, metrics.json, detailed plots (confusion, ROC, PR, per-family F1, feature importance/SHAP)
 
 Usage:
   python scripts/train_rf_xgboost.py --model rf          # RandomForest
@@ -292,7 +295,7 @@ def train_one(model_name: str, use_gpu: bool = False):
             rec = (yp == 1).mean()  # yt all 1 for DGA families
             print(f"{fam:15s} n={len(yt):4d}  wordlist={val.loc[mask,'wordlist'].iloc[0] if len(val.loc[mask]) else '?'}  recall {rec:.3f}")
 
-    # Val wordlist macro-F1 (checkpoint criterion per Master Plan §6)
+    # Val wordlist macro-recall (checkpoint criterion per Master Plan §6; computed below as mean per-family recall)
     val_wordlist_mask = val["wordlist"] & (val["label_binary"]==1)
     # For wordlist families, we need macro across families, but simpler: F1 on wordlist subset vs benign?
     # We'll compute wordlist macro as mean recall across wordlist families (suppobox, bigviktor, manuelita)

@@ -295,9 +295,9 @@ def main() -> int:
           f"computed {param_ratio:.3f}")
 
     rel_wl = (coh["Overall Wordlist Macro"] - v3["Overall Wordlist Macro"]) / v3["Overall Wordlist Macro"]
-    check("coherence ablation +21.4% relative WL macro (Coherent vs v3)",
+    check("Coherent vs v3: +21.4% relative WL macro (not a controlled ablation)",
           close(rel_wl * 100, 21.4, tol=0.1), f"computed {rel_wl*100:.2f}%")
-    check("ablation +5.46 absolute WL macro points",
+    check("Coherent vs v3: +5.46 absolute WL macro points",
           close((coh["Overall Wordlist Macro"] - v3["Overall Wordlist Macro"]) * 100, 5.46, tol=0.05))
 
     rel_matsnu = (coh["Matsnu (Hard Case)"] - bert["Matsnu (Hard Case)"]) / bert["Matsnu (Hard Case)"]
