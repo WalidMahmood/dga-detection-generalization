@@ -90,9 +90,9 @@ Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both
 
 ---
 
-## F6. Checkpointing on held-out wordlist recall transfers to unseen families
+## F6. Validation wordlist recall did not predict test wordlist recall for the dual-branch models
 
-**Claim:** Selecting checkpoints on `val_wordlist_macro_recall` (over 3 validation wordlist families the models never train on) selects transferable structure, not validation memorization.
+**Claim (revised):** Checkpoints were selected on `val_wordlist_macro_recall` (3 validation wordlist families the models never train on). The validation → test numbers below do **not** show that this selection picks structure that transfers; only ModernBERT improves on the unseen test families.
 
 **Numbers (validation → frozen test):**
 
@@ -100,13 +100,13 @@ Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both
 |---|---:|---:|---:|
 | Random Forest | 21.77% | 11.67% | ↓10.10 |
 | XGBoost | 16.17% | 6.93% | ↓9.24 |
-| Dual-Branch v3 | 24.80% | 25.57% | ↑0.77 |
-| Dual-Branch Coherent | 28.45% | 31.03% | ↑2.58 |
+| Dual-Branch v3 | 38.92% | 25.57% | ↓13.35 |
+| Dual-Branch Coherent | 34.84% | 31.03% | ↓3.81 |
 | ModernBERT-Base | 26.05% | 35.02% | ↑8.97 |
 
-Classical models — which fit lexical statistics rather than semantics — degrade sharply on truly unseen families; both semantic models improve. A model that memorized validation-family vocabulary would be expected to regress.
+The validation ordering (v3 > Coherent > ModernBERT) is the reverse of the test ordering (ModernBERT > Coherent > v3). Both dual-branch checkpoints are epoch 1 of their runs (validation wordlist recall stayed below the epoch-1 value in every later epoch of both runs), and ModernBERT's is step 6,000 (epoch 0.61). Each number is a single seed; the validation score rests on 3 families × 2,000 domains. The validation ordering is therefore weak evidence about test behaviour.
 
-**Evidence:** validation metrics in each executed training notebook's final cells; test metrics in the JSON; Table V in `reports/tables/`.
+**Evidence:** validation metrics in each executed training notebook's final cells (`03_dual_branch_v3`, `04_modernbert_finetune`, `05_dual_branch_coherent`, `01`/`02` and `training/results/baselines/*.json`); test metrics in the JSON; Table V in `reports/tables/`.
 
 ---
 

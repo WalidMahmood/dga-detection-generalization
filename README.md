@@ -206,7 +206,7 @@ Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, tr
 
 **F6 — The ensemble is the deployable compromise.** Ensemble 2 (BERT + Coherent): 100.00% recall on unseen non-wordlist families, 94.88% benign specificity (512 false alarms), 34.25% wordlist macro-recall, 0.8085 ROC-AUC.
 
-**F7 — Checkpointing on held-out wordlist recall transfers.** Classical models *lose* 9–10 wordlist points moving from validation families to test families, while both Dual-Branch Coherent (+2.58) and ModernBERT (+8.97) *gain* — evidence that selecting checkpoints on `val_wordlist_macro_recall` selects transferable lexical-semantic structure rather than validation-family memorization. Full analysis: [`docs/FINDINGS.md`](docs/FINDINGS.md).
+**F7 — Validation wordlist recall did not predict test wordlist recall for the dual-branch models.** Moving from the validation families to the unseen test families, every model except ModernBERT loses wordlist macro-recall: Random Forest 21.77% → 11.67% (↓10.10), XGBoost 16.17% → 6.93% (↓9.24), Dual-Branch v3 38.92% → 25.57% (↓13.35) and Dual-Branch Coherent 34.84% → 31.03% (↓3.81). Only ModernBERT rises, 26.05% → 35.02% (↑8.97). The validation ordering (v3 > Coherent > ModernBERT) is the reverse of the test ordering (ModernBERT > Coherent > v3). Caveats: one seed per model, three validation wordlist families of 2,000 domains each, and all three deep models' selected checkpoints come from within the first epoch (v3 and Coherent: epoch 1, after which validation wordlist recall fell; ModernBERT: step 6,000, epoch 0.61), so the validation ordering is weak evidence about test behaviour and these numbers do not show that selecting on `val_wordlist_macro_recall` picks structure that transfers. Full numbers: [`docs/FINDINGS.md`](docs/FINDINGS.md).
 
 ---
 
@@ -216,8 +216,8 @@ Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, tr
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Random Forest | 66.58% | 63.53% (↓3.05) | 0.5961 | 0.5489 (↓0.047) | 21.77% | 11.67% (↓10.10) | 0.6809 | 0.6771 |
 | XGBoost | 66.84% | 63.97% (↓2.87) | 0.5839 | 0.5369 (↓0.047) | 16.17% | 6.93% (↓9.24) | 0.6999 | 0.6577 |
-| Dual-Branch v3 | 71.20% | 70.43% (↓0.77) | 0.6410 | 0.6516 (↑0.011) | 24.80% | 25.57% (↑0.77) | 0.7420 | 0.7440 |
-| Dual-Branch Coherent | 73.15% | 72.41% (↓0.74) | 0.6710 | 0.6799 (↑0.009) | 28.45% | 31.03% (↑2.58) | 0.7625 | 0.7671 |
+| Dual-Branch v3 | 72.95% | 70.43% (↓2.52) | 0.6925 | 0.6516 (↓0.041) | 38.92% | 25.57% (↓13.35) | 0.7867 | 0.7440 |
+| Dual-Branch Coherent | 72.46% | 72.41% (↓0.05) | 0.6815 | 0.6799 (↓0.002) | 34.84% | 31.03% (↓3.81) | 0.7631 | 0.7671 |
 | ModernBERT-Base | 72.84% | 78.26% (↑5.42) | 0.6493 | 0.7372 (↑0.088) | 26.05% | 35.02% (↑8.97) | 0.7683 | 0.8330 |
 
 ---
