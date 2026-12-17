@@ -14,6 +14,22 @@ Each notebook trains on the 32-family train split, validates on the 6 held-out v
 | 06 | `06_final_test_evaluation.ipynb` | Frozen test-unseen benchmark of all 7 systems; generates `reports/` figures, tables, metrics | Kaggle T4 / artifacts | `reports/{figures,tables,metrics}/` |
 | — | `experiments/v2_gate_fix.ipynb`, `experiments/a1_mean_pool.ipynb` | Earlier executed dual-branch runs (validation only, no test scoring) | Kaggle T4 16 GB | not kept |
 
+## Results by notebook
+
+Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass in `06_final_test_evaluation.ipynb`.
+
+| Notebook | Model | Params | Val WL macro @0.5 | Test WL macro @0.5 | Weights file |
+|----------|-------|-------:|:-----------------:|:------------------:|--------------|
+| `01_rf_baseline.ipynb` | Random Forest, 11 lexical features (fit on a 100k-row sample) | — | 0.2177 | 0.117 | `weights/rf_best.pkl` |
+| `02_xgboost_baseline.ipynb` | XGBoost, 11 lexical features | — | 0.1617 | 0.069 | `weights/xgb_best.pkl` |
+| `03_dual_branch_v3.ipynb` | Dual-Branch v3 | 4,389,762 | 0.3892 | 0.256 | `weights/dual_branch_best.pt` |
+| `04_modernbert_finetune.ipynb` | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | ~150M | 0.2605 | 0.350 | `weights/modernbertweights/training_weights/modernbert_best/` |
+| `05_dual_branch_coherent.ipynb` | Dual-Branch Coherent | 729,026 | 0.3484 | 0.310 | `weights/dual_branch_coherent_best.pt` |
+| `experiments/v2_gate_fix.ipynb` | Earlier experiment: dual-branch with the gate fix | 4,389,762 | 0.3214 | — | not kept |
+| `experiments/a1_mean_pool.ipynb` | Earlier experiment: dual-branch, mean-pooled word branch | 4,025,601 | 0.2727 | — | not kept |
+
+Notes: weights are not committed. `weights/dual_branch_best.pt` was re-scored on val-unseen and reproduces the v3 notebook's 0.3892 exactly (strict `load_state_dict` into the notebook's own class, 4,389,762 parameters). ModernBERT was configured for 4 epochs (39,368 steps) but the scored model is the step-6000 checkpoint, selected on val wordlist macro-recall; `modernbert_best/` is byte-identical to `checkpoint-6000`. The two experiments were validation-only runs and were never scored on test-unseen.
+
 ## Shared protocol
 
 - **Checkpoint criterion:** macro recall on the val-unseen *wordlist* families (`suppobox`, `bigviktor`, `manuelita`), with a non-wordlist recall guardrail floor — rationale in [`docs/METHODOLOGY.md`](../docs/METHODOLOGY.md) §5.

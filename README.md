@@ -128,6 +128,22 @@ Frozen 19,998-domain test-unseen set (5 unseen families × 2,000 + 9,998 benign)
 - **Floor:** Drichel et al. (RAID 2022) — 19.4% F1 under leave-one-cluster-out across DGArchive families.
 - **Ceiling:** Leyva La O et al. (2026) — 80.9% F1 (ModernBERT) / 84.6% (DomBertUrl), with **eight wordlist families in training**; the only genuinely held-out families in that study were `bigviktor`, `ngioweb`, `pizd`.
 
+### Notebook → model → weights map
+
+Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val** = val-unseen (`suppobox`, `bigviktor`, `manuelita`), best saved checkpoint; **Test** = test-unseen overall wordlist macro (`ngioweb`, `pizd`, `matsnu`), one pass in [`06_final_test_evaluation.ipynb`](training/06_final_test_evaluation.ipynb).
+
+| Notebook | Model | Params | Val WL macro @0.5 | Test WL macro @0.5 | Weights file |
+| :--- | :--- | ---: | :---: | :---: | :--- |
+| [`01_rf_baseline`](training/01_rf_baseline.ipynb) | Random Forest, 11 lexical features (fit on a 100k-row sample) | — | 0.2177 | 0.117 | `training/weights/rf_best.pkl` |
+| [`02_xgboost_baseline`](training/02_xgboost_baseline.ipynb) | XGBoost, 11 lexical features | — | 0.1617 | 0.069 | `training/weights/xgb_best.pkl` |
+| [`03_dual_branch_v3`](training/03_dual_branch_v3.ipynb) | Dual-Branch v3 | 4,389,762 | 0.3892 | 0.256 | `training/weights/dual_branch_best.pt` |
+| [`04_modernbert_finetune`](training/04_modernbert_finetune.ipynb) | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | ~150M | 0.2605 | 0.350 | `training/weights/modernbertweights/training_weights/modernbert_best/` |
+| [`05_dual_branch_coherent`](training/05_dual_branch_coherent.ipynb) | Dual-Branch Coherent | 729,026 | 0.3484 | 0.310 | `training/weights/dual_branch_coherent_best.pt` |
+| [`experiments/v2_gate_fix`](training/experiments/v2_gate_fix.ipynb) | Earlier experiment: dual-branch with the gate fix | 4,389,762 | 0.3214 | — | not kept |
+| [`experiments/a1_mean_pool`](training/experiments/a1_mean_pool.ipynb) | Earlier experiment: dual-branch, mean-pooled word branch | 4,025,601 | 0.2727 | — | not kept |
+
+Notes: weights are not committed. `dual_branch_best.pt` was re-scored on val-unseen and reproduces the v3 notebook's 0.3892 exactly (strict `load_state_dict` into the notebook's own class, 4,389,762 parameters). ModernBERT was configured for 4 epochs (39,368 steps) but the scored model is the step-6000 checkpoint, selected on val wordlist macro-recall; `modernbert_best/` is byte-identical to `checkpoint-6000`. The two experiments were validation-only runs and were never scored on test-unseen.
+
 ### Master table
 
 | Model | Zero-Shot WL (`ngioweb`+`pizd`) | `matsnu` (hard) | Overall WL Macro | Non-WL Macro | Benign Specificity | F1 | ROC-AUC | PR-AUC |
