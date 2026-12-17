@@ -11,7 +11,7 @@ Every notebook in [`training/`](../training) is committed **with its outputs int
 | `01_rf_baseline.ipynb` | Random Forest on 11 lexical features | Executed (local) | CPU | val WL macro-recall 21.77% |
 | `02_xgboost_baseline.ipynb` | XGBoost on the same features | Executed (local) | RTX 3050 (GPU `hist`) | val WL macro-recall 16.17% |
 | `03_dual_branch_v3.ipynb` | **Dual-Branch v3 (4.39M)** — char BiLSTM + FastText word-seq BiLSTM, gated fusion | Executed | Kaggle T4 16 GB, FP32 | best val WL macro-recall 38.92% (epoch 1 of early-stopped run), val F1 0.6925 |
-| `04_modernbert_finetune.ipynb` | ModernBERT-Base fine-tune (149M) on the full 1.26M train split (configured: 4 epochs) | Executed | Kaggle T4 16 GB, FP16 | scored at checkpoint-6000 (epoch 0.61): val F1 0.6493, val WL macro-recall 26.05%, threshold sweep |
+| `04_modernbert_finetune.ipynb` | ModernBERT-Base fine-tune (149.6M) on the full 1.26M train split (configured: 4 epochs) | Executed | Kaggle T4 16 GB, FP16 | scored at checkpoint-6000 (epoch 0.61): val F1 0.6493, val WL macro-recall 26.05%, threshold sweep |
 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)** — adds the 6D coherence vector | Executed | Kaggle T4 16 GB | best val WL macro-recall 34.84%, non-WL ≈ 1.00, includes the coherence-hypothesis verification cell |
 | `06_final_test_evaluation.ipynb` | **Frozen test-unseen benchmark** of all 7 systems + publication figures + LaTeX tables | Executed | Kaggle T4 / artifacts | the master tables in the README |
 

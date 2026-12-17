@@ -7,7 +7,7 @@ Evaluates all 5 primary models + 2 ensembles on the frozen test_unseen.csv:
   2. XGBoost (11 Lexical Features)
   3. Dual-Branch v3 (class DualBranchPerfect: Word-Seq BiLSTM + Char BiLSTM, 4.39M)
   4. Dual-Branch Coherent (Char BiLSTM + Word BiLSTM + 6D Semantic Cosine, 0.73M)
-  5. ModernBERT-Base (149M Parameter Pretrained Transformer)
+  5. ModernBERT-Base (149.6M Parameter Pretrained Transformer)
   6. Ensemble 1 (ModernBERT + Dual-Branch Perfect v3 Soft Voting)
   7. Ensemble 2 (ModernBERT + Dual-Branch Coherent Soft Voting)
 
@@ -363,7 +363,7 @@ predictions_dict["Dual-Branch Coherent"] = np.concatenate(coh_probs_list)
 
 # 5. ModernBERT-Base
 bert_path = WEIGHTS_DIR / "modernbertweights" / "training_weights" / "modernbert_best"
-print(f"  [5/5] Evaluating ModernBERT-Base (149M) from {bert_path.name}...")
+print(f"  [5/5] Evaluating ModernBERT-Base (149.6M) from {bert_path.name}...")
 b_tokenizer = AutoTokenizer.from_pretrained(bert_path)
 b_model = AutoModelForSequenceClassification.from_pretrained(bert_path).to(device)
 b_model.eval()

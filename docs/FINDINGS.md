@@ -42,16 +42,16 @@ Because the gain comes from a *smaller* network, it cannot be attributed to capa
 
 ---
 
-## F3. The `matsnu` inversion — 0.73M beats 149M ModernBERT on the hardest zero-day family
+## F3. The `matsnu` inversion — 0.73M beats 149.6M ModernBERT on the hardest zero-day family
 
-**Claim:** On unseparated dictionary concatenations, the proposed 0.73M Dual-Branch Coherent outperforms the fine-tuned 149M ModernBERT under a fully blind protocol.
+**Claim:** On unseparated dictionary concatenations, the proposed 0.73M Dual-Branch Coherent outperforms the fine-tuned 149.6M ModernBERT under a fully blind protocol.
 
 **Numbers:**
 
 | Model | `matsnu` recall | Detections (of 2,000) |
 |---|---:|---:|
 | Dual-Branch Coherent (0.73M) | **17.60%** | **352** |
-| ModernBERT-Base (149M) | 14.15% | 283 |
+| ModernBERT-Base (149.6M) | 14.15% | 283 |
 | Relative gain | | **+24.4%** (69 additional detections) |
 
 **Mechanism:** `matsnu` concatenates dictionary words with no delimiter (`sugarmouse`). ModernBERT's BPE tokenizer segments it into frequent, grammatical subwords — self-attention scores the string as fluent brand language. `wordninja` recovers the same headwords, and near-zero pairwise FastText cosine similarity registers semantic disharmony. On hyphen-delimited families (`ngioweb`: 68.25% vs 57.10%; `pizd`: 22.65% vs 18.40%) the ranking reverses in ModernBERT's favor — the inversion is specific to the unseparated case.
@@ -82,7 +82,7 @@ Because the gain comes from a *smaller* network, it cannot be attributed to capa
 |---|---:|---:|---:|
 | Dual-Branch Coherent | 0.73M | 31.03% | 42.51 |
 | Dual-Branch v3 | 4.39M | 25.57% | 5.82 |
-| ModernBERT-Base | 149.0M | 35.02% | 0.24 |
+| ModernBERT-Base | 149.6M | 35.02% | 0.23 |
 
 Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both dual-branch models load at inference, so this is a per-parameter comparison, not a deployment-size or CPU-feasibility claim; no latency or memory benchmark was run.
 

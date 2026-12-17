@@ -7,7 +7,7 @@ Three publication-ready notebooks, executed with outputs and 22 figures @300 DPI
 | # | Notebook | Purpose | Figures |
 |---|----------|---------|---------|
 | 01 | `01_eda_raw.ipynb` | Raw FQDN analysis **before** any cleaning — class balance, family distribution (80/20 imbalance), FQDN length, TLDs, lexical feats (digit/hyphen/vowel/entropy), char & bigram freqs, leakage checks | 9 |
-| 02 | `02_preprocessing.ipynb` | Step-by-step pipeline demos on **10 real domains per step**: lowercase → TLD-strip (`tldextract` + private suffixes, Δ -3.1 chars) → exact-FQDN dedup (0 cross-split) → non-ASCII → length filter (99 rows) → train-only vocab (38 chars) → `wordninja` DP segmentation preview → benign caveat | 5 |
+| 02 | `02_preprocessing.ipynb` | Step-by-step pipeline demos on **10 real domains per step**: lowercase → TLD-strip (`tldextract` + private suffixes, Δ -3.1 chars) → exact-FQDN dedup (0 cross-split full domains; SLDs can still repeat across splits) → non-ASCII → length filter (99 rows) → train-only vocab (38 chars) → `wordninja` DP segmentation preview → benign caveat | 5 |
 | 03 | `03_eda_after_and_comparison.ipynb` | **After + Before/After** comparison — counts retention (>99.99%), length & entropy shifts, char/TLD artefact removal, lexical stability, vocab OOV=0, per-family retention heatmap, main overlay | 9 |
 
 All notebooks are **executed** (outputs embedded). Source is fully reproducible; figures are also saved as PNGs.
@@ -44,7 +44,7 @@ Dependencies: `pandas`, `numpy`, `matplotlib`, `seaborn`, `tldextract`, `wordnin
 1. **1:1 balance holds** — Train 1.26M (19% wordlist), Val 24k, Test 20k.
 2. **Lengths informative** — DGA median 16 vs benign 13; wordlist longer.
 3. **TLD shortcut removed** — Raw TLDs dominated `.com`; stripping removes spurious signal.
-4. **No leakage** — 0 exact-FQDN cross-split duplicates despite 100% pizd overlap.
+4. **No full-domain leakage** — 0 exact-FQDN cross-split duplicates despite 100% pizd overlap. This is at the full-domain level only: 1,311 val-unseen and 974 test-unseen SLDs also occur in train, and 73 SLDs occur in both val-unseen and test-unseen.
 5. **Lexical signals preserved** — Digit/hyphen/entropy gaps stable after TLD strip; wordlist families lower entropy (language-like) — Branch B signal intact.
 6. **Preprocessing minimal** — Only 99 rows dropped (0.007%); vocab 38 chars, no OOV.
 

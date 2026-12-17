@@ -6,7 +6,7 @@
 [![Benchmark 100% Executed](https://img.shields.io/badge/Benchmark-100%25%20Executed-success.svg)]()
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **Research question:** Does an explicit word-level semantic coherence signal (FastText pairwise cosine similarity) let a compact classifier generalize to **zero-day wordlist-based Domain Generation Algorithms** under a fully blind Leave-Families-Out protocol — and where does it beat, or lose to, a fine-tuned 149M-parameter ModernBERT?
+> **Research question:** Does an explicit word-level semantic coherence signal (FastText pairwise cosine similarity) let a compact classifier generalize to **zero-day wordlist-based Domain Generation Algorithms** under a fully blind Leave-Families-Out protocol — and where does it beat, or lose to, a fine-tuned 149.6M-parameter ModernBERT?
 
 This repository contains the complete study: dataset construction, the leak-free evaluation protocol, seven benchmarked systems, all executed training notebooks, the frozen test-set artifacts (metrics, tables, 300-DPI figures), a verification script that recomputes every reported number from the committed metrics file, and a conference-formatted write-up of the study ([`paper/paper.pdf`](paper/paper.pdf)).
 
@@ -47,12 +47,12 @@ The only signal that separates the two rows above is **word meaning** — invisi
    - **Dual-Branch v3** (4.39M parameters) — character BiLSTM + FastText word-sequence BiLSTM with learnable gated fusion (the ablation control), and
    - **Dual-Branch Coherent** (0.73M parameters) — the same backbone plus an explicit **6-dimensional semantic coherence vector** (min/mean/max pairwise FastText cosine similarity of Viterbi-segmented words, token count, dictionary coverage, hyphen flag).
 3. **Two soft-voting ensembles** (ModernBERT + each dual-branch variant) designed as the deployable operating point for SOC use.
-4. **Empirical findings with a methodological point:** published wordlist-DGA numbers are inflated by training on the malware's own wordlist. Under fully blind conditions, even a fine-tuned 149M ModernBERT drops to 14.15% recall on `matsnu` — while the 0.73M coherence model beats it (17.60%). [Key findings →](docs/FINDINGS.md)
+4. **Empirical findings with a methodological point:** published wordlist-DGA numbers are inflated by training on the malware's own wordlist. Under fully blind conditions, even a fine-tuned 149.6M ModernBERT drops to 14.15% recall on `matsnu` — while the 0.73M coherence model beats it (17.60%). [Key findings →](docs/FINDINGS.md)
 
 ### Hypotheses
 
 - **H1 — Semantic coherence.** Pairwise cosine distance between segmented word tokens in a frozen embedding space is an orthogonal detection signal for artificial dictionary concatenations that does not require memorizing any family's wordlist.
-- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149M-parameter pretrained transformer on unseparated dictionary compounds.
+- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149.6M-parameter pretrained transformer on unseparated dictionary compounds.
 
 ---
 
@@ -83,7 +83,7 @@ This work evaluates **everything under the harder condition**: no test family is
 | **Test-Unseen** | 19,998 | 10,000 | 9,998 | **5 zero-day** (wordlist: `ngioweb`, `pizd`, `matsnu`; non-wordlist: `tinba`, `murofet`) | **Frozen, one-shot final benchmark** |
 
 > [!IMPORTANT]
-> **Leak-free guarantees:** (1) no full domain string appears in more than one split (cross-split exact-match check on the raw domain: 0 collisions). This holds at the full-domain level only: after TLD stripping, 1,311 val-unseen and 974 test-unseen second-level domains (SLDs) also occur in train; (2) the 5 test families were excluded from every training and model-selection decision and evaluated **once**, after all training was frozen; (3) multi-variant families (e.g., `gozi_gpl/luther/nasa/rfc4343`) are version-grouped so no variant of a family can straddle splits. Design rationale for every split decision: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
+> **Leak-free guarantees:** (1) no full domain string appears in more than one split (cross-split exact-match check on the raw domain: 0 collisions). This holds at the full-domain level only: after TLD stripping, 1,311 val-unseen and 974 test-unseen second-level domains (SLDs) also occur in train, and 73 SLDs occur in both val-unseen and test-unseen (counted on `data/processed/*.csv`; 99% of the overlapping rows are benign); (2) the 5 test families were excluded from every training and model-selection decision and evaluated **once**, after all training was frozen; (3) multi-variant families (e.g., `gozi_gpl/luther/nasa/rfc4343`) are version-grouped so no variant of a family can straddle splits. Design rationale for every split decision: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
 ---
 
@@ -97,9 +97,9 @@ Seven systems across three tiers were benchmarked. All deep models were trained 
 | **XGBoost** | Gradient boosting | — | Same 11 features | `hist`, 400 trees, depth 8, lr 0.05 | val accuracy |
 | **Dual-Branch v3** | Deep (ablation control) | 4.39M | Char BiLSTM (128) + FastText word-seq BiLSTM (128), gated fusion | Adam lr 1e-4, 20 epochs, batch 128 (eff.), char-dropout 0.05 | val wordlist macro-recall + non-WL floor |
 | **Dual-Branch Coherent** | Deep + explicit semantics (**proposed**) | **0.73M** | Same branches + **6D FastText pairwise-cosine coherence vector** | BCE + label smoothing 0.05, Adam lr 3e-4, gated-attention fusion | val wordlist macro-recall + non-WL floor |
-| **ModernBERT-Base** | Pretrained transformer | 149.0M | BPE tokenized SLDs (max len 32) | Fine-tuned on the full 1.26M train set (configured: 4 epochs, ~39.4k steps), AdamW lr 3e-5, warmup 6%, FP16; scored at checkpoint-6000 (epoch 0.61) | val wordlist macro-recall |
-| **Ensemble 1** | Soft voting | 153.4M | 0.5·p(BERT) + 0.5·p(v3) | τ = 0.50 | — |
-| **Ensemble 2** | Soft voting | 149.7M | 0.5·p(BERT) + 0.5·p(Coherent) | τ = 0.50 | — |
+| **ModernBERT-Base** | Pretrained transformer | 149.6M | BPE tokenized SLDs (max len 32) | Fine-tuned on the full 1.26M train set (configured: 4 epochs, ~39.4k steps), AdamW lr 3e-5, warmup 6%, FP16; scored at checkpoint-6000 (epoch 0.61) | val wordlist macro-recall |
+| **Ensemble 1** | Soft voting | 154.0M | 0.5·p(BERT) + 0.5·p(v3) | τ = 0.50 | — |
+| **Ensemble 2** | Soft voting | 150.3M | 0.5·p(BERT) + 0.5·p(Coherent) | τ = 0.50 | — |
 
 ### The 6D semantic coherence vector
 
@@ -137,12 +137,12 @@ Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val*
 | [`01_rf_baseline`](training/01_rf_baseline.ipynb) | Random Forest, 11 lexical features (fit on a 100k-row sample) | — | 0.2177 | 0.117 | `training/weights/rf_best.pkl` |
 | [`02_xgboost_baseline`](training/02_xgboost_baseline.ipynb) | XGBoost, 11 lexical features | — | 0.1617 | 0.069 | `training/weights/xgb_best.pkl` |
 | [`03_dual_branch_v3`](training/03_dual_branch_v3.ipynb) | Dual-Branch v3 | 4,389,762 | 0.3892 | 0.256 | `training/weights/dual_branch_best.pt` |
-| [`04_modernbert_finetune`](training/04_modernbert_finetune.ipynb) | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | ~150M | 0.2605 | 0.350 | `training/weights/modernbertweights/training_weights/modernbert_best/` |
+| [`04_modernbert_finetune`](training/04_modernbert_finetune.ipynb) | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | 149.6M | 0.2605 | 0.350 | `training/weights/modernbertweights/training_weights/modernbert_best/` |
 | [`05_dual_branch_coherent`](training/05_dual_branch_coherent.ipynb) | Dual-Branch Coherent | 729,026 | 0.3484 | 0.310 | `training/weights/dual_branch_coherent_best.pt` |
 | [`experiments/v2_gate_fix`](training/experiments/v2_gate_fix.ipynb) | Earlier experiment: dual-branch with the gate fix | 4,389,762 | 0.3214 | — | not kept |
 | [`experiments/a1_mean_pool`](training/experiments/a1_mean_pool.ipynb) | Earlier experiment: dual-branch, mean-pooled word branch | 4,025,601 | 0.2727 | — | not kept |
 
-Notes: weights are not committed. `dual_branch_best.pt` was re-scored on val-unseen and reproduces the v3 notebook's 0.3892 exactly (strict `load_state_dict` into the notebook's own class, 4,389,762 parameters). ModernBERT was configured for 4 epochs (39,368 steps) but the scored model is the step-6000 checkpoint, selected on val wordlist macro-recall; `modernbert_best/` is byte-identical to `checkpoint-6000`. The two experiments were validation-only runs and were never scored on test-unseen.
+Notes: weights are not committed. `dual_branch_best.pt` was re-scored on val-unseen and reproduces the v3 notebook's 0.3892 exactly (strict `load_state_dict` into the notebook's own class, 4,389,762 parameters). ModernBERT was configured for 4 epochs (39,368 steps) but the scored model is the step-6000 checkpoint, selected on val wordlist macro-recall; `modernbert_best/` is byte-identical to `checkpoint-6000`. ModernBERT's 149.6M is the sum of tensor shapes in `model.safetensors` (149,606,402 parameters, 138 F32 tensors), the single figure used throughout this repo; derived sizes are Ensemble 1 = 154.0M (+ v3) and Ensemble 2 = 150.3M (+ Coherent). The two experiments were validation-only runs and were never scored on test-unseen.
 
 ### Master table
 
@@ -190,7 +190,7 @@ Machine-readable copies: [`reports/metrics/complete_evaluation_metrics.json`](re
 
 **F2 — The coherence vector does real work as an ablation.** Adding the explicit 6D vector to an identical dual-branch backbone — while *shrinking* the network 4.39M → 0.73M parameters — raises wordlist macro-recall 25.57% → 31.03% (**+5.46 points absolute, +21.4% relative**) and `matsnu` recall 15.70% → 17.60%. A gain from a *smaller* network cannot be explained by added capacity.
 
-**F3 — The `matsnu` inversion: 0.73M beats 149M.** On unseparated dictionary words, Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative**. Mechanism: ModernBERT's BPE tokenizer renders `sugarmouse` as fluent, high-frequency subwords and scores it as benign brand language; `wordninja` recovers the constituent words and their near-zero pairwise FastText similarity exposes the artificial concatenation. On hyphenated families (`ngioweb`, `pizd`) the picture reverses — ModernBERT's web-scale pretraining wins (68.25%/22.65% vs 57.10%/18.40%).
+**F3 — The `matsnu` inversion: 0.73M beats 149.6M.** On unseparated dictionary words, Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative**. Mechanism: ModernBERT's BPE tokenizer renders `sugarmouse` as fluent, high-frequency subwords and scores it as benign brand language; `wordninja` recovers the constituent words and their near-zero pairwise FastText similarity exposes the artificial concatenation. On hyphenated families (`ngioweb`, `pizd`) the picture reverses — ModernBERT's web-scale pretraining wins (68.25%/22.65% vs 57.10%/18.40%).
 
 **F4 — ModernBERT wins overall, and that is part of the result.** Best F1 (0.7372 vs 0.6799), ROC-AUC (0.8330), and benign specificity (95.56% — 444 false positives vs 1,377), because billions of web tokens give it a far better model of legitimate naming (e.g., real brand blends like `techradar`, `ticketmaster`). The honest summary: **the transformer dominates aggregate and specificity metrics; the coherence model dominates exactly where the zero-day threat model is hardest.**
 
@@ -200,7 +200,7 @@ Machine-readable copies: [`reports/metrics/complete_evaluation_metrics.json`](re
 | :--- | :---: | :---: | :---: |
 | Dual-Branch Coherent | 0.73M | 31.03% | 42.51 |
 | Dual-Branch v3 | 4.39M | 25.57% | 5.82 |
-| ModernBERT-Base | 149.0M | 35.02% | 0.24 |
+| ModernBERT-Base | 149.6M | 35.02% | 0.23 |
 
 Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, trading 3.99 points of macro-recall and a higher false-positive rate for it. Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both dual-branch models load at inference, so this is a per-parameter comparison, not a deployment-size or CPU-feasibility claim; no latency or memory benchmark was run.
 
@@ -337,7 +337,7 @@ If this work or the benchmark protocol is useful to you, please cite:
   title        = {Semantic Coherence and Transformer Architectures for Zero-Day Wordlist DGA Detection},
   year         = {2026},
   howpublished = {\url{https://github.com/WalidMahmood/dga-detection-generalization}},
-  note         = {Leave-Families-Out benchmark of 7 systems on 1.3M domains; Dual-Branch Coherent (0.73M) vs ModernBERT (149M)}
+  note         = {Leave-Families-Out benchmark of 7 systems on 1.3M domains; Dual-Branch Coherent (0.73M) vs ModernBERT (149.6M)}
 }
 ```
 

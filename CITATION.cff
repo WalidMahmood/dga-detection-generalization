@@ -16,8 +16,8 @@ abstract: >-
   families. Seven systems are compared, including two proposed dual-branch
   architectures (Dual-Branch v3, 4.39M parameters; Dual-Branch Coherent, 0.73M
   parameters, with an explicit 6-dimensional FastText pairwise-cosine coherence
-  vector), a fine-tuned ModernBERT-Base (149M), and two soft-voting ensembles.
-  Under fully blind conditions the 0.73M coherence model outperforms the 149M
+  vector), a fine-tuned ModernBERT-Base (149.6M), and two soft-voting ensembles.
+  Under fully blind conditions the 0.73M coherence model outperforms the 149.6M
   transformer on the hardest unseparated dictionary family (matsnu, +24.4%
   relative recall), while the transformer dominates
   aggregate F1 and benign specificity.

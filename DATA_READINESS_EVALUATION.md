@@ -98,7 +98,7 @@ The dataset has been successfully constructed, preprocessed, and validated per t
 **Result:** **Zero cross-split exact-domain matches** ✓
 - Despite pizd having 100% overlap in source repositories (UMUDGA & HF both contain identical domains)
 - Removed during Phase 1 preprocessing before split assignment
-- No train/val/test contamination
+- This is an exact-domain (full FQDN) check only. At the second-level-domain (SLD) level the shipped CSVs do overlap: 1,311 val-unseen and 974 test-unseen SLDs also occur in train, and 73 SLDs occur in both val-unseen and test-unseen (counted on `data/processed/*.csv`; mostly benign rows).
 
 ---
 
