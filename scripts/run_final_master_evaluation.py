@@ -5,7 +5,7 @@ CSE427 DGA KILLER — MASTER FINAL TEST-UNSEEN BENCHMARK & EVALUATION SUITE
 Evaluates all 5 primary models + 2 ensembles on the frozen test_unseen.csv:
   1. Random Forest (11 Lexical Features)
   2. XGBoost (11 Lexical Features)
-  3. Dual-Branch Perfect v3 (Word-Seq BiLSTM + Char BiLSTM, 4.1M)
+  3. Dual-Branch v3 (class DualBranchPerfect: Word-Seq BiLSTM + Char BiLSTM, 4.39M)
   4. Dual-Branch Coherent (Char BiLSTM + Word BiLSTM + 6D Semantic Cosine, 0.73M)
   5. ModernBERT-Base (149M Parameter Pretrained Transformer)
   6. Ensemble 1 (ModernBERT + Dual-Branch Perfect v3 Soft Voting)
@@ -678,7 +678,7 @@ plt.yticks([0.2, 0.4, 0.6, 0.8, 1.0], ["0.2", "0.4", "0.6", "0.8", "1.0"], color
 plt.ylim(0, 1.0)
 
 radar_models = ["XGBoost", "ModernBERT-Base", "Dual-Branch (v3)", "Ensemble (BERT + Dual v3)"]
-# Param efficiency score: 1 - log10(params)/10
+# "Param efficiency" radar axis: hand-entered illustrative scores in [0, 1] (not computed from parameter counts).
 param_eff = {
     "XGBoost": 0.95,
     "Dual-Branch (v3)": 0.85,
