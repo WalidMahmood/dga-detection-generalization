@@ -10,12 +10,12 @@ Every notebook in [`training/`](../training) is committed **with its outputs int
 |---|---|---|---|---|
 | `01_rf_baseline.ipynb` | Random Forest on 11 lexical features | Executed (local) | CPU | val WL macro-recall 21.77% |
 | `02_xgboost_baseline.ipynb` | XGBoost on the same features | Executed (local) | RTX 3050 (GPU `hist`) | val WL macro-recall 16.17% |
-| `Dual-Branch PERFECT.ipynb` | **Dual-Branch v3 (4.10M)** — char BiLSTM + FastText word-seq BiLSTM, gated fusion | Executed | Kaggle T4 16 GB, FP32 | best val WL macro-recall 38.92% (epoch 1 of early-stopped run), val F1 0.6925 |
-| `Dual-Branch with Explicit Semantic Coherence.ipynb` | **Dual-Branch Coherent (0.73M)** — adds the 6D coherence vector | Executed | Kaggle T4 16 GB | best val WL macro-recall 34.84%, non-WL ≈ 1.00, includes the coherence-hypothesis verification cell |
-| `MODERNBERT-FINETUNED.ipynb` | ModernBERT-Base fine-tune (149M), 4 epochs on the full 1.26M train split | Executed | Kaggle T4 16 GB, FP16 | val F1 0.6493, val WL macro-recall 26.05%, threshold sweep |
+| `03_dual_branch_v3.ipynb` | **Dual-Branch v3 (4.10M)** — char BiLSTM + FastText word-seq BiLSTM, gated fusion | Executed | Kaggle T4 16 GB, FP32 | best val WL macro-recall 38.92% (epoch 1 of early-stopped run), val F1 0.6925 |
+| `04_modernbert_finetune.ipynb` | ModernBERT-Base fine-tune (149M), 4 epochs on the full 1.26M train split | Executed | Kaggle T4 16 GB, FP16 | val F1 0.6493, val WL macro-recall 26.05%, threshold sweep |
+| `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)** — adds the 6D coherence vector | Executed | Kaggle T4 16 GB | best val WL macro-recall 34.84%, non-WL ≈ 1.00, includes the coherence-hypothesis verification cell |
 | `06_final_test_evaluation.ipynb` | **Frozen test-unseen benchmark** of all 7 systems + publication figures + LaTeX tables | Executed | Kaggle T4 / artifacts | the master tables in the README |
 
-Clean code-only companions (identical pipelines, no outputs): `03_dual_branch_kaggle_fp32_perfect.ipynb` (an earlier revision of the dual-branch lineage), `04_modernbert_finetune.ipynb` (byte-identical code to `MODERNBERT-FINETUNED.ipynb`), `05_dual_branch_coherent.ipynb` (differs from its executed twin only by a CSV-loading guard). `FINAL-EVALUATION.ipynb` is a byte-identical mirror of `06_final_test_evaluation.ipynb`, kept for direct viewing.
+Earlier executed experiments, validation only (never scored on test-unseen; their weights are not kept), in [`training/experiments/`](../training/experiments): `v2_gate_fix.ipynb` (the dual-branch with the gate fix, best val WL macro-recall 0.3214) and `a1_mean_pool.ipynb` (the mean-pooled word-branch dual-branch, best val WL macro-recall 0.2727). The earlier code-only companions of 03/04/05 and the byte-identical `FINAL-EVALUATION.ipynb` mirror of 06 were removed in favour of the executed notebooks above; unexecuted development iterations are not tracked.
 
 ## 2. Datasets & inputs used by every notebook
 
@@ -52,4 +52,4 @@ Also documented in the run logs: the fp16 → fp32 + gradient-accumulation switc
 
 ## 6. Reproducing the runs
 
-See the README [Reproducibility section](../README.md#11-reproducibility): verify reported numbers with `scripts/verify_results.py` (no data or weights needed), or re-run the notebooks in order 01 → 02 → 03/v3 → Coherent → 04 → 06 with the dataset mounted and `cc.en.300.bin` available. Full re-evaluation from checkpoints: `scripts/run_final_master_evaluation.py`.
+See the README [Reproducibility section](../README.md#11-reproducibility): verify reported numbers with `scripts/verify_results.py` (no data or weights needed), or re-run the notebooks in order 01 → 02 → 03 → 04 → 05 → 06 with the dataset mounted and `cc.en.300.bin` available. Full re-evaluation from checkpoints: `scripts/run_final_master_evaluation.py`.

@@ -38,7 +38,7 @@ The same feature sets perform well on pseudo-random families (93–94%), confirm
 
 Because the gain comes from a *smaller* network, it cannot be attributed to capacity. The improvement spans families (`ngioweb` +7.25, `matsnu` +1.90, `pizd` +7.25 points) rather than a single outlier.
 
-**Evidence:** master table + `detailed_metrics` in the JSON; architecture comparison in `reports/figures/model_architectures_comparison.png`; the hypothesis-verification cell inside the executed [`training/Dual-Branch with Explicit Semantic Coherence.ipynb`](../training/Dual-Branch%20with%20Explicit%20Semantic%20Coherence.ipynb) (e.g., `fishing-shop` min-cos 0.22 vs `sugar-claim-mouse` −0.02, `fieldmarry` 0.01).
+**Evidence:** master table + `detailed_metrics` in the JSON; architecture comparison in `reports/figures/model_architectures_comparison.png`; the hypothesis-verification cell inside the executed [`training/05_dual_branch_coherent.ipynb`](../training/05_dual_branch_coherent.ipynb) (e.g., `fishing-shop` min-cos 0.22 vs `sugar-claim-mouse` −0.02, `fieldmarry` 0.01).
 
 ---
 

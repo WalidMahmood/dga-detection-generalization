@@ -261,11 +261,11 @@ dga-detection-generalization/
 ├── training/                        # Training & evaluation notebooks (executed) + baseline QA figures
 │   ├── 01_rf_baseline.ipynb         #   Random Forest (executed, local)
 │   ├── 02_xgboost_baseline.ipynb    #   XGBoost (executed, local GPU)
-│   ├── 03_dual_branch_kaggle_fp32_perfect.ipynb  # Dual-Branch v3 spec (code-only)
-│   ├── Dual-Branch PERFECT.ipynb    #   Dual-Branch v3 (executed, Kaggle T4)
-│   ├── 05_dual_branch_coherent.ipynb + "Dual-Branch with Explicit Semantic Coherence.ipynb"
-│   ├── 04_modernbert_finetune.ipynb + MODERNBERT-FINETUNED.ipynb (executed)
-│   ├── 06_final_test_evaluation.ipynb + FINAL-EVALUATION.ipynb (executed benchmark)
+│   ├── 03_dual_branch_v3.ipynb      #   Dual-Branch v3 (executed, Kaggle T4)
+│   ├── 04_modernbert_finetune.ipynb #   ModernBERT fine-tune (executed, Kaggle T4)
+│   ├── 05_dual_branch_coherent.ipynb #  Dual-Branch Coherent (executed, Kaggle T4)
+│   ├── 06_final_test_evaluation.ipynb # Frozen test-unseen benchmark (executed)
+│   ├── experiments/                 #   Earlier executed runs, val only: v2_gate_fix, a1_mean_pool
 │   ├── figures/                     #   Baseline QA plots (RF/XGBoost diagnostics)
 │   ├── results/baselines/           #   rf_metrics.json, xgb_metrics.json
 │   └── weights/                     #   Model checkpoints (not redistributed)
@@ -297,7 +297,7 @@ pip install -r requirements.txt
 python scripts/verify_results.py     # recomputes every table & derived claim from reports/metrics/
 ```
 
-**Inspect the executed runs.** Every notebook in [`training/`](training) is committed with outputs intact — training logs, per-epoch metrics, checkpoint selection, and evaluation cells: baselines (`01`, `02`), Dual-Branch v3 (`Dual-Branch PERFECT`), Dual-Branch Coherent (`Dual-Branch with Explicit Semantic Coherence`), ModernBERT fine-tune (`MODERNBERT-FINETUNED`), and the frozen test benchmark (`06_final_test_evaluation` / `FINAL-EVALUATION`, byte-identical mirror). [`docs/NOTEBOOK_GUIDE.md`](docs/NOTEBOOK_GUIDE.md) maps each file, its hardware, runtime, and artifacts.
+**Inspect the executed runs.** Every notebook in [`training/`](training) is committed with outputs intact — training logs, per-epoch metrics, checkpoint selection, and evaluation cells: baselines (`01`, `02`), Dual-Branch v3 (`03_dual_branch_v3`), ModernBERT fine-tune (`04_modernbert_finetune`), Dual-Branch Coherent (`05_dual_branch_coherent`), and the frozen test benchmark (`06_final_test_evaluation`); the two earlier executed experiments (v2 gate fix, A1 mean-pool; validation only) are in [`training/experiments/`](training/experiments). [`docs/NOTEBOOK_GUIDE.md`](docs/NOTEBOOK_GUIDE.md) maps each file, its hardware, runtime, and artifacts.
 
 **Re-run from scratch.** Three inputs are required and none are redistributed (size/licensing):
 

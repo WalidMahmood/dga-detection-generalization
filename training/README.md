@@ -8,10 +8,11 @@ Each notebook trains on the 32-family train split, validates on the 6 held-out v
 |---|----------|-------|----------|-----------|
 | 01 | `01_rf_baseline.ipynb` | Random Forest (100 trees, class-weighted, 11 lexical features) | Local CPU | `weights/rf_best.pkl`, `results/baselines/rf_metrics.json`, `figures/rf_*.png` |
 | 02 | `02_xgboost_baseline.ipynb` | XGBoost (400 trees, depth 8, lr 0.05, `hist` on GPU) | Local RTX 3050 | `weights/xgb_best.pkl`, `results/baselines/xgb_metrics.json`, `figures/xgb_*.png` |
-| 03 | `Dual-Branch PERFECT.ipynb` (executed) + `03_dual_branch_kaggle_fp32_perfect.ipynb` (code-only, earlier revision) | Dual-Branch v3 (4.10M): char BiLSTM + FastText word-sequence BiLSTM, gated fusion | Kaggle T4 16 GB, FP32, effective batch 128 | `weights/dual_branch_best.pt` |
-| 04 | `Dual-Branch with Explicit Semantic Coherence.ipynb` (executed) + `05_dual_branch_coherent.ipynb` (code-only) | **Dual-Branch Coherent (0.73M)**: same branches + explicit 6D FastText pairwise-cosine coherence vector | Kaggle T4 16 GB | `weights/dual_branch_coherent_best.pt` |
-| 05 | `MODERNBERT-FINETUNED.ipynb` (executed) + `04_modernbert_finetune.ipynb` (code-only) | ModernBERT-Base (149M) fine-tune, 4 epochs, AdamW lr 3e-5, FP16 | Kaggle T4 16 GB | `weights/modernbertweights/` (HF format) |
-| 06 | `06_final_test_evaluation.ipynb` (mirror: `FINAL-EVALUATION.ipynb`) | Frozen test-unseen benchmark of all 7 systems; generates `reports/` figures, tables, metrics | Kaggle T4 / artifacts | `reports/{figures,tables,metrics}/` |
+| 03 | `03_dual_branch_v3.ipynb` | Dual-Branch v3 (4.10M): char BiLSTM + FastText word-sequence BiLSTM, gated fusion | Kaggle T4 16 GB, FP32, effective batch 128 | `weights/dual_branch_best.pt` |
+| 04 | `04_modernbert_finetune.ipynb` | ModernBERT-Base (149M) fine-tune, 4 epochs, AdamW lr 3e-5, FP16 | Kaggle T4 16 GB | `weights/modernbertweights/` (HF format) |
+| 05 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)**: same branches + explicit 6D FastText pairwise-cosine coherence vector | Kaggle T4 16 GB | `weights/dual_branch_coherent_best.pt` |
+| 06 | `06_final_test_evaluation.ipynb` | Frozen test-unseen benchmark of all 7 systems; generates `reports/` figures, tables, metrics | Kaggle T4 / artifacts | `reports/{figures,tables,metrics}/` |
+| — | `experiments/v2_gate_fix.ipynb`, `experiments/a1_mean_pool.ipynb` | Earlier executed dual-branch runs (validation only, no test scoring) | Kaggle T4 16 GB | not kept |
 
 ## Shared protocol
 
