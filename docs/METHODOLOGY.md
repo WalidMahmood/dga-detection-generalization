@@ -66,9 +66,9 @@ Training contains 26 non-wordlist families (~510k domains) vs 6 wordlist familie
 
 | Stage | Hardware | Notes |
 |---|---|---|
-| RF / XGBoost baselines | Local RTX 3050 / CPU | scikit-learn / XGBoost CPU-GPU |
+| RF / XGBoost baselines | Local RTX 3050 / CPU | scikit-learn / XGBoost CPU-GPU; the RF is fit on a 100k-row sample of train, XGBoost on all 1.26M rows |
 | Dual-Branch v3, Coherent | Kaggle, Tesla T4 16 GB | FP32, effective batch 128 via grad accumulation |
-| ModernBERT fine-tune | Kaggle, Tesla T4 16 GB | FP16, 4 epochs, ~39.4k steps, ~16 min/epoch |
+| ModernBERT fine-tune | Kaggle, Tesla T4 16 GB | FP16, configured 4 epochs (~39.4k steps, ~16 min/epoch); the scored model is checkpoint-6000 (epoch 0.61), selected on val wordlist macro-recall |
 | Final evaluation | Kaggle T4 / local | Single pass over frozen `test_unseen.csv` |
 
 `SEED=42` seeds Python, NumPy, and PyTorch in every notebook. char-dropout (5%, train only) provides sequence-level augmentation; label smoothing (0.05) is used in the deep models.

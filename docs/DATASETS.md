@@ -28,7 +28,7 @@ Wordlist status follows the UMUDGA paper's own † markings (`gozi`, `matsnu`, `
 ## 3. Merge & dedup rules
 
 1. **Family-level union** of the two DGA sources; multi-variant families collapse to one label before split assignment (`gozi_gpl/luther/nasa/rfc4343 → gozi`, `fobber_v1/v2 → fobber`, `suppobox_1/2/3 → suppobox`, `murofet_v1/2/3 → murofet`, `kraken_v1/v2 → kraken`, `ranbyus_v1/v2 → ranbyus`, `vawtrak_v1/2/3 → vawtrak`) — so no variant of a family can straddle splits.
-2. **Domain-string deduplication** (exact FQDN, lowercased) — necessary because the sources overlap (e.g., `pizd` has ~100% string overlap between UMUDGA and the HF release). After preprocessing, cross-split exact matches were re-checked and totalled 509 removals (`pykspa_noise` 499, `suppobox` 1, `pizd` 9) — i.e., **zero cross-split contamination in the frozen splits**.
+2. **Domain-string deduplication** (exact FQDN, lowercased) — necessary because the sources overlap (e.g., `pizd` has ~100% string overlap between UMUDGA and the HF release). After preprocessing, cross-split exact matches were re-checked and totalled 509 removals (`pykspa_noise` 499, `suppobox` 1, `pizd` 9) — i.e., **zero cross-split contamination of full domain strings in the frozen splits**. This holds at the full-domain level only: after TLD stripping, 1,311 val-unseen and 974 test-unseen second-level domains (SLDs) also occur in the train split.
 3. **Per-family caps:** train ≤ 20,000/family; val/test 2,000/family; benign 1:1 matched per split.
 4. **Preprocessing:** `tldextract` SLD isolation → lowercase → FQDN dedup → non-ASCII drop → length filter 3–64. Retention 99.99%.
 
@@ -36,7 +36,7 @@ Wordlist status follows the UMUDGA paper's own † markings (`gozi`, `matsnu`, `
 
 | Split | DGA | Benign | Total | Families |
 |---|---:|---:|---:|---|
-| Train | 629,899 | 629,900 | 1,259,799 | 32 (26 non-WL + 6 WL) |
+| Train | 629,947 | 629,852 | 1,259,799 | 32 (26 non-WL + 6 WL) |
 | Val-Unseen | 11,999 | 11,999 | 23,998 | 6 held-out (3 WL + 3 non-WL) |
 | Test-Unseen | 10,000 | 9,998 | 19,998 | 5 zero-day (3 WL + 2 non-WL) — frozen |
 

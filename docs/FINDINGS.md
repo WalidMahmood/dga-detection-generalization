@@ -29,7 +29,7 @@ The same feature sets perform well on pseudo-random families (93–94%), confirm
 
 | | Dual-Branch v3 | Dual-Branch Coherent | Δ |
 |---|---:|---:|---:|
-| Parameters | 4.10M | 0.73M | **−5.6×** |
+| Parameters | 4.39M | 0.73M | **−6.0×** |
 | Wordlist macro-recall | 25.57% | 31.03% | **+5.46 pts (+21.4% relative)** |
 | `matsnu` recall | 15.70% | 17.60% | +1.90 pts |
 | `ngioweb` recall | 49.85% | 57.10% | +7.25 pts |
@@ -53,7 +53,6 @@ Because the gain comes from a *smaller* network, it cannot be attributed to capa
 | Dual-Branch Coherent (0.73M) | **17.60%** | **352** |
 | ModernBERT-Base (149M) | 14.15% | 283 |
 | Relative gain | | **+24.4%** (69 additional detections) |
-| Parameter ratio | | **204×** fewer |
 
 **Mechanism:** `matsnu` concatenates dictionary words with no delimiter (`sugarmouse`). ModernBERT's BPE tokenizer segments it into frequent, grammatical subwords — self-attention scores the string as fluent brand language. `wordninja` recovers the same headwords, and near-zero pairwise FastText cosine similarity registers semantic disharmony. On hyphen-delimited families (`ngioweb`: 68.25% vs 57.10%; `pizd`: 22.65% vs 18.40%) the ranking reverses in ModernBERT's favor — the inversion is specific to the unseparated case.
 
@@ -82,10 +81,10 @@ Because the gain comes from a *smaller* network, it cannot be attributed to capa
 | Model | Params | WL macro-recall | Recall / M-Param |
 |---|---:|---:|---:|
 | Dual-Branch Coherent | 0.73M | 31.03% | 42.51 |
-| Dual-Branch v3 | 4.10M | 25.57% | 6.24 |
+| Dual-Branch v3 | 4.39M | 25.57% | 5.82 |
 | ModernBERT-Base | 149.0M | 35.02% | 0.24 |
 
-~3 MB vs ~570 MB of weights; the BiLSTM stack is CPU-viable for resolver-side inference (a design property — no latency benchmark is claimed; ModernBERT's throughput profile requires GPU batching).
+Parameter counts exclude the frozen FastText `cc.en.300.bin` (7.24 GB) that both dual-branch models load at inference, so this is a per-parameter comparison, not a deployment-size or CPU-feasibility claim; no latency or memory benchmark was run.
 
 **Evidence:** derived from `benchmark_comparison`; parameter counts from the executed training notebooks.
 
