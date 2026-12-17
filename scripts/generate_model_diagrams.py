@@ -157,10 +157,8 @@ def create_architecture_diagram():
     ax2.text(5.0, 0.35, r"$\hat{y}$", fontsize=10.5, fontweight='bold', ha='center', va='center', color=c_head)
     ax2.text(5.0, -0.15, "P(DGA)", fontsize=8.5, fontweight='bold', ha='center', va='center', color=c_sub)
 
-    # Victory badge on B
-    ax2.text(8.2, 5.0, "matsnu recall, test-unseen, single seed:\nCoherent 17.60% vs ModernBERT 14.15%\n(+24.4% relative)", 
-             fontsize=8.5, ha='center', va='center', color='#166534', fontweight='bold',
-             bbox=dict(boxstyle="round,pad=0.4", fc="#dcfce7", ec="#86efac", lw=1.5))
+    # (A results badge used to sit here; removed because a single-family recall without its
+    # false-positive rate is not an architecture property.)
 
     plt.tight_layout()
     os.makedirs('reports/figures', exist_ok=True)
