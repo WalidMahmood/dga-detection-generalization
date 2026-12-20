@@ -39,7 +39,7 @@ sns.set_theme(style="whitegrid")
 plt.rcParams.update({"figure.dpi":150, "savefig.dpi":300})
 
 # Dataset root; override via the DGA_DATA_ROOT environment variable
-BASE = Path(os.environ.get("DGA_DATA_ROOT", r"G:\dga_killer"))
+BASE = Path(os.environ.get("DGA_DATA_ROOT", Path(__file__).resolve().parents[1]))
 DATA_PROC = BASE / "data" / "processed"
 RESULTS = BASE / "results" / "baselines"
 RESULTS.mkdir(parents=True, exist_ok=True)

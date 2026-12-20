@@ -113,7 +113,7 @@ Weighted batch sampler (wordlist rows weighted 6.0 in v3 / 5.2 in Coherent, givi
 | Matsnu detection, frozen ELMo, 90 examples | Koh & Rhodes (2018) | 91.2% TPR @ 1:10,000 FPR | — confirmed |
 | Zero-day, leave-one-group-out, 94 DGArchive families | Drichel, von Brandt & Meyer (2022) | 19.444% median F1 | True zero-day floor — confirmed exact figure |
 | ModernBERT, 8 known wordlist families (trained) | Leyva La O et al. (2025, under review) | 86.7% F1 (avg.) | Full-pretraining ceiling, in-family |
-| ModernBERT, 3 unseen wordlist families (bigviktor, ngioweb, pizd) | Leyva La O et al. (2025, under review) | 80.9% F1 (avg.) | Ceiling — directly comparable to this project's ngioweb/pizd results only |
+| ModernBERT, 3 unseen wordlist families (bigviktor, ngioweb, pizd) | Leyva La O et al. (2025, under review) | 80.9% F1 (avg.) | Ceiling — the same two families (ngioweb, pizd) are held out here, but the metric differs (F1 there, recall here), so this is context only |
 | **This project** — test-unseen wordlist (matsnu, ngioweb, pizd), zero exposure | Current work | see README §5 | Recall on ngioweb+pizd is 45.45% (ModernBERT) / 37.75% (Coherent) at τ = 0.50; the floor and ceiling are F1 on different protocols, so these are not directly comparable. matsnu is under a harder condition than the ceiling study attempted |
 
 ## 9. Known Limitations
@@ -123,7 +123,7 @@ Weighted batch sampler (wordlist rows weighted 6.0 in v3 / 5.2 in Coherent, givi
 - Manuelita is a validation-time diagnostic, not part of the blind final test — a deliberate trade-off, stated explicitly rather than left implicit.
 - Banjori's wordlist classification is disputed; retained in training as a borderline case.
 - Charbot is an adversarially generated family (designed to evade classifiers), included in training for robustness; flagged for transparency.
-- The comparison against the 80.9–84.6% ceiling is only apples-to-apples for ngioweb and pizd. Matsnu is reported under a strictly harder condition than that study attempted (they trained on it).
+- Only ngioweb and pizd are held out in both studies, and the metric differs (F1 there, recall here), so the comparison with the 80.9–84.6% ceiling is context, not like-for-like. Matsnu is reported under a strictly harder condition than that study attempted (they trained on it).
 - UMUDGA's domains are deterministically generated, not observed in live sinkhole or passive-DNS traffic — realistic strings, but registration timing and other real-world signals aren't represented.
 - The benign/legit set is drawn from a top-domains-style list — a known "easy mode" critique; real-world deployment faces harder negatives.
 - Strong performance here evidences wordlist-family generalization within this threat model, not a general robustness guarantee — recent work evaluating detectors against evolving real-world campaigns found models trained on standard corpora generalize poorly to newer tactics blending dictionary words with brand tokens and light randomization.

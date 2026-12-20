@@ -13,7 +13,8 @@ Evaluates all 5 primary models + 2 ensembles on the frozen test_unseen.csv:
 
 Generates:
   - Complete multi-metric tables (Classification, Ranking, Per-Family)
-  - 8 Publication-Grade Visualizations (ROC, PR, CM grid, Bars, Anchors, Thresholds, Donuts, Radar)
+  - 6 Publication-Grade Visualizations (ROC, PR, CM grid, Bars, Thresholds, Donuts); files keep their
+    original numbers fig1-4, fig6, fig7 (figures 5 and 8 were removed)
   - LaTeX table exports (.tex) & CSV exports (.csv)
   - Full JSON report (.json)
 =============================================================================
@@ -54,7 +55,7 @@ plt.rcParams['legend.fontsize'] = 9
 plt.rcParams['figure.titlesize'] = 14
 
 # Dataset root; override via the DGA_DATA_ROOT environment variable
-BASE_DIR = Path(os.environ.get("DGA_DATA_ROOT", r"G:\dga_killer"))
+BASE_DIR = Path(os.environ.get("DGA_DATA_ROOT", Path(__file__).resolve().parents[1]))
 DATA_DIR = BASE_DIR / "data" / "processed"
 WEIGHTS_DIR = BASE_DIR / "training" / "weights"
 VOCAB_DIR = BASE_DIR / "data" / "vocab"
@@ -492,7 +493,7 @@ print(f"\nTables and JSON successfully exported to {TABLE_DIR} and {METRIC_DIR}"
 # -----------------------------------------------------------------------------
 # 7. GENERATE ALL 8 PUBLICATION-GRADE VISUALIZATIONS
 # -----------------------------------------------------------------------------
-print("\n[6/7] Generating 8 Publication-Grade Visualizations...")
+print("\n[6/7] Generating 6 Publication-Grade Visualizations...")
 
 model_colors = {
     "Random Forest": "#7f8c8d",
@@ -587,27 +588,8 @@ plt.tight_layout()
 plt.savefig(FIG_DIR / "fig4_per_family_recall_barchart.png", dpi=300)
 plt.close()
 
-# --- FIGURE 5: BENCHMARK ANCHORS COMPARISON ---
-print("  Generating Figure 5: Benchmark Anchors Comparison Plot...")
-plt.figure(figsize=(11, 5.5), dpi=300)
-x_pos = np.arange(len(benchmark_df))
-bars = plt.bar(x_pos, benchmark_df["Zero-Shot WL (Ngioweb+Pizd)"], color=[model_colors.get(m, "gray") for m in benchmark_df["Model"]], edgecolor="black", width=0.6)
-
-plt.axhline(0.194, color="crimson", linestyle="--", lw=2, label="Drichel et al. (2022) Zero-Day Floor (19.4%)")
-plt.axhline(0.809, color="forestgreen", linestyle="--", lw=2, label="Leyva La O et al. (2026) IEEE SOTA Ceiling (80.9%)")
-
-for bar in bars:
-    h = bar.get_height()
-    plt.text(bar.get_x() + bar.get_width()/2., h + 0.02, f"{h:.1%}", ha="center", va="bottom", fontweight="bold", fontsize=9)
-
-plt.xticks(x_pos, benchmark_df["Model"], rotation=15, ha="right", fontweight="bold")
-plt.ylabel("Zero-Shot Wordlist Macro-Recall (Ngioweb + Pizd)")
-plt.ylim(0, 1.0)
-plt.title("CSE427 Zero-Shot Wordlist Generalization vs. Published Academic Anchors", fontweight="bold", pad=12)
-plt.legend(loc="upper left", frameon=True, framealpha=0.9)
-plt.tight_layout()
-plt.savefig(FIG_DIR / "fig5_benchmark_anchors_comparison.png", dpi=300)
-plt.close()
+# Figure 5 (recall bars drawn against published F1 values from different protocols) was removed:
+# recall and F1 on different family mixes are not comparable, and the label said 2026 for a 2025 preprint.
 
 # --- FIGURE 6: DECISION THRESHOLD TRADE-OFF CURVES ---
 print("  Generating Figure 6: Decision Threshold Trade-Off Curves...")
@@ -664,47 +646,7 @@ plt.tight_layout()
 plt.savefig(FIG_DIR / "fig7_error_breakdown_donuts.png", dpi=300)
 plt.close()
 
-# --- FIGURE 8: RADAR / SPIDER CHART ---
-print("  Generating Figure 8: 6-Axis Model Profile Radar Chart...")
-radar_categories = ["Zero-Shot WL", "Non-Wordlist", "Benign Acc", "F1-Score", "ROC-AUC", "Eff. Score"]
-N = len(radar_categories)
-angles = [n / float(N) * 2 * np.pi for n in range(N)]
-angles += angles[:1]
-
-fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True), dpi=300)
-plt.xticks(angles[:-1], radar_categories, color='grey', size=10, fontweight="bold")
-ax.set_rlabel_position(0)
-plt.yticks([0.2, 0.4, 0.6, 0.8, 1.0], ["0.2", "0.4", "0.6", "0.8", "1.0"], color="grey", size=7)
-plt.ylim(0, 1.0)
-
-radar_models = ["XGBoost", "ModernBERT-Base", "Dual-Branch (v3)", "Ensemble (BERT + Dual v3)"]
-# "Param efficiency" radar axis: hand-entered illustrative scores in [0, 1] (not computed from parameter counts).
-param_eff = {
-    "XGBoost": 0.95,
-    "Dual-Branch (v3)": 0.85,
-    "ModernBERT-Base": 0.40,
-    "Ensemble (BERT + Dual v3)": 0.35
-}
-
-for name in radar_models:
-    row = benchmark_df[benchmark_df["Model"] == name].iloc[0]
-    values = [
-        row["Zero-Shot WL (Ngioweb+Pizd)"],
-        row["Non-Wordlist Macro"],
-        row["Benign Accuracy"],
-        row["F1-Score"],
-        row["ROC-AUC"],
-        param_eff.get(name, 0.5)
-    ]
-    values += values[:1]
-    ax.plot(angles, values, linewidth=2, linestyle='solid', label=name, color=model_colors.get(name))
-    ax.fill(angles, values, color=model_colors.get(name), alpha=0.1)
-
-plt.title("Multi-Dimensional Model Profile Comparison", fontweight="bold", pad=20)
-plt.legend(loc="upper right", bbox_to_anchor=(1.3, 1.1), frameon=True)
-plt.tight_layout()
-plt.savefig(FIG_DIR / "fig8_radar_model_profile.png", dpi=300)
-plt.close()
+# Figure 8 (profile radar) was removed: one of its six axes was a hand-entered score, not a measurement.
 
 # Copy all figures to training/figures for notebook access
 for fig_f in FIG_DIR.glob("*.png"):
@@ -713,6 +655,6 @@ for fig_f in FIG_DIR.glob("*.png"):
         df.write(sf.read())
 
 print("\n[7/7] MASTER EVALUATION COMPLETED SUCCESSFULLY!")
-print(f"All 8 figures saved to: {FIG_DIR}")
+print(f"All figures saved to: {FIG_DIR}")
 print(f"All tables saved to: {TABLE_DIR}")
 print(f"All metrics saved to: {METRIC_DIR}")

@@ -32,7 +32,7 @@ Plus CSVs in `data/reports/` for tables: `length_stats_raw_by_family.csv`, `lexi
 ## How to Run
 
 ```bash
-# From G:\dga_killer
+# From the repository root
 jupyter lab eda/
 # or headless:
 python -m nbconvert --to notebook --execute eda/01_eda_raw.ipynb --output 01_eda_raw_executed.ipynb --allow-errors

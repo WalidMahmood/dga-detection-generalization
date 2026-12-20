@@ -78,7 +78,7 @@ The same feature sets perform well on the unseen non-wordlist families (93–94%
 
 **Interpretation (hypothesis):** web-scale pretraining may give ModernBERT a better model of legitimate naming conventions; no error analysis of the false positives was run, so this is untested. On the measured numbers: **ModernBERT = best aggregate metrics at τ = 0.50 and highest wordlist macro-recall at every matched false-positive rate checked; Coherent = highest wordlist recall per parameter at τ = 0.50; Ensemble 2 does not beat ModernBERT on wordlist macro-recall (34.25% vs 35.02%), specificity (94.88% vs 95.56%; 512 vs 444 FP), F1 or AUC, and is higher only on non-wordlist recall (100.00% vs 99.90%).** Ensemble 1 (BERT + v3) is lower than ModernBERT on the same measures (WL macro 32.88%, specificity 94.84%, F1 0.7244, AUC 0.7977). No threshold tuning or deployment evaluation was run.
 
-**Evidence:** `detailed_metrics` in the JSON; `fig3_confusion_matrices_grid.png`, `fig7_error_breakdown_donuts.png`, `fig8_radar_model_profile.png`.
+**Evidence:** `detailed_metrics` in the JSON; `fig3_confusion_matrices_grid.png`, `fig7_error_breakdown_donuts.png`.
 
 ---
 

@@ -14,7 +14,7 @@ random.seed(SEED)
 np.random.seed(SEED)
 
 # Dataset root; override via the DGA_DATA_ROOT environment variable
-BASE = Path(os.environ.get("DGA_DATA_ROOT", r"G:\dga_killer"))
+BASE = Path(os.environ.get("DGA_DATA_ROOT", Path(__file__).resolve().parent))
 UMUDGA_BASE = BASE / "UMUDGA - University of Murcia Domain Generation Algorithm Dataset" / "UMUDGA - University of Murcia Domain Generation Algorithm Dataset" / "Fully Qualified Domain Names"
 HF_BASE = BASE / "moe-wordlist-dga-models" / "datasets"
 

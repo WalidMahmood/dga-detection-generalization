@@ -1,12 +1,11 @@
-# Python / Jupyter
+# --- Python / Jupyter ---
 __pycache__/
 *.py[cod]
 *$py.class
 .ipynb_checkpoints/
 .pytest_cache/
-.zcode/
 
-# Large Datasets & Raw Data
+# --- Datasets and raw data (never committed; rebuilt by build_dataset.py) ---
 data/
 datasets/
 *.csv
@@ -14,41 +13,51 @@ datasets/
 *.tsv
 *.parquet
 *.feather
+UMUDGA*/
+moe-wordlist-dga-models/
+
+# --- Archives ---
 *.zip
 *.tar.gz
 *.gz
-UMUDGA*/
-moe-wordlist-dga-models/
-.freebuff/
+*.7z
 
-# Model Checkpoints & Large Weights (>100MB violates GitHub)
+# --- Model weights and arrays (GitHub rejects files over 100 MB) ---
 training/weights/
+weights/
 *.bin
 *.pt
 *.pth
 *.pkl
+*.joblib
 *.h5
 *.onnx
-weights/
 *.ckpt
+*.safetensors
+*.npz
+*.npy
 
-# Temporary & Cache
-scratch/
-tmp/
+# --- Secrets and credentials (never commit) ---
+kaggle.json
+.kaggle/
+.env
+.env.*
+*.pem
+*.token
+credentials*.json
+
+# --- Editor, OS, cache and scratch ---
 .vscode/
 .idea/
+.zcode/
+.freebuff/
+.DS_Store
+Thumbs.db
+scratch/
+tmp/
 *.log
-project-1-sentiment-analysis-01.ipynb
-dual-branch.ipynb
-reprocess.py
-fix_kaggle_notebooks.py
-generate_dual_kaggle.py
-generate_dual_modernbert.py
-generate_notebooks.py
-generate_training_notebooks.py
-generate_comprehensive_report.py
 
-# Local drafts & derived reports (kept on disk, not published)
+# --- Local drafts, derived reports and one-off scripts (kept on disk, not published) ---
 CSE427_DGA_MASTER_PLAN.md
 reports/PAPER_RESEARCH_MASTER_CONTEXT.md
 reports/FACULTY_PROJECT_UPDATE.md
@@ -59,9 +68,19 @@ reports/FACULTY_PROJECT_UPDATE.html
 /DATA_READINESS_REPORT.txt
 /results/
 /paper/render/
+/paper/paper.pdf
 scripts/build_faculty_update_pdf.py
+project-1-sentiment-analysis-01.ipynb
+dual-branch.ipynb
+reprocess.py
+fix_kaggle_notebooks.py
+generate_dual_kaggle.py
+generate_dual_modernbert.py
+generate_notebooks.py
+generate_training_notebooks.py
+generate_comprehensive_report.py
 
-# Development-iteration notebooks (canonical executed runs are tracked)
+# --- Development-iteration notebooks (the canonical executed runs are tracked) ---
 training/03_dual_branch.ipynb
 training/03_dual_branch_kaggle.ipynb
 training/03_dual_branch_kaggle_fp32.ipynb
@@ -69,5 +88,5 @@ training/dual-branch (3)-modernbert.ipynb
 training/dual-branch-gatefix.ipynb
 training/dual-branch-gatefix-v3.ipynb
 
-# Duplicate figure exports (canonical copies live in reports/figures/)
+# --- Duplicate figure exports (the canonical copies live in reports/figures/) ---
 training/figures/fig*
