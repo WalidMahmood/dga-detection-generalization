@@ -1,0 +1,567 @@
+{
+  "model": "DualBranchPerfect (v3) + coherence branch",
+  "params": 4410818,
+  "seed": 42,
+  "checkpoint_rule": "best val wordlist macro-recall at prob > 0.5, non-wordlist floor 0.60",
+  "best_val_wordlist_macro_recall_during_training": 0.35155260963815244,
+  "val": {
+    "threshold": 0.5,
+    "rule": "prob > 0.5",
+    "per_family_recall": {
+      "bigviktor": 0.417,
+      "kraken": 0.4905,
+      "legit": 0.8659054921243436,
+      "manuelita": 0.3156578289144572,
+      "ranbyus": 0.9995,
+      "suppobox": 0.322,
+      "zeus-newgoz": 1.0
+    },
+    "wordlist_macro_recall": 0.35155260963815244,
+    "non_wordlist_macro_recall": 0.8300000000000001,
+    "benign_accuracy": 0.8659054921243436,
+    "benign_fpr": 0.1340945078756563,
+    "false_positives": 1609,
+    "accuracy": 0.7283523626968914,
+    "f1": 0.6850268154805044,
+    "mcc": 0.4750344884467335,
+    "roc_auc": 0.7792528943764732,
+    "pr_auc": 0.8297746789529861,
+    "n_exactly_at_threshold": 0
+  },
+  "test": {
+    "threshold": 0.5,
+    "rule": "prob >= 0.5",
+    "per_family_recall": {
+      "legit": 0.8722744548909782,
+      "matsnu": 0.142,
+      "murofet": 1.0,
+      "ngioweb": 0.5745,
+      "pizd": 0.1505,
+      "tinba": 0.999
+    },
+    "wordlist_macro_recall": 0.289,
+    "non_wordlist_macro_recall": 0.9995,
+    "benign_accuracy": 0.8722744548909782,
+    "benign_fpr": 0.12772554510902182,
+    "false_positives": 1277,
+    "accuracy": 0.7227222722272227,
+    "f1": 0.6739961197013346,
+    "mcc": 0.46683507950043646,
+    "roc_auc": 0.7667575065013003,
+    "pr_auc": 0.8216501703038015,
+    "n_exactly_at_threshold": 0,
+    "zero_shot_ngioweb_pizd_macro": 0.3625
+  },
+  "test_with_v3_rule_gt": 0.289,
+  "gate": {
+    "val": {
+      "overall_mean": 0.23142915964126587,
+      "overall_std": 0.11286986619234085,
+      "wordlist_dga_mean": 0.23895303905010223,
+      "non_wordlist_dga_mean": 0.22653299570083618,
+      "benign_mean": 0.23011581599712372,
+      "per_family_mean": {
+        "bigviktor": 0.25462284684181213,
+        "kraken": 0.33010590076446533,
+        "legit": 0.23011581599712372,
+        "manuelita": 0.23840340971946716,
+        "ranbyus": 0.16880950331687927,
+        "suppobox": 0.2238326072692871,
+        "zeus-newgoz": 0.18068362772464752
+      }
+    },
+    "test": {
+      "overall_mean": 0.22972126305103302,
+      "overall_std": 0.10397148132324219,
+      "wordlist_dga_mean": 0.2658666670322418,
+      "non_wordlist_dga_mean": 0.17775824666023254,
+      "benign_mean": 0.2288191020488739,
+      "per_family_mean": {
+        "legit": 0.2288191020488739,
+        "matsnu": 0.27893921732902527,
+        "murofet": 0.16415685415267944,
+        "ngioweb": 0.3118017613887787,
+        "pizd": 0.20685900747776031,
+        "tinba": 0.19135959446430206
+      }
+    }
+  },
+  "bootstrap_95ci": {
+    "n_resamples": 1000,
+    "stratified_by": "family",
+    "note": "test-set sampling noise only; one training run, so seed noise is not included",
+    "val": {
+      "wordlist_macro_recall": {
+        "lo": 0.3387168375854594,
+        "hi": 0.36272087710521933,
+        "sd": 0.006248363488542165
+      },
+      "benign_fpr": {
+        "lo": 0.1277606467205601,
+        "hi": 0.14026168847403953,
+        "sd": 0.0031318866732753343
+      },
+      "roc_auc": {
+        "lo": 0.7740627506559236,
+        "hi": 0.784561582680019,
+        "sd": 0.002643444429903435
+      },
+      "recall_bigviktor": {
+        "lo": 0.3959875,
+        "hi": 0.4385,
+        "sd": 0.010648742460966925
+      },
+      "recall_kraken": {
+        "lo": 0.468,
+        "hi": 0.511,
+        "sd": 0.011156112719043312
+      },
+      "recall_legit": {
+        "lo": 0.8597383115259605,
+        "hi": 0.8722393532794399,
+        "sd": 0.0031318866732753343
+      },
+      "recall_manuelita": {
+        "lo": 0.2926463231615808,
+        "hi": 0.33516758379189593,
+        "sd": 0.01077269612116547
+      },
+      "recall_ranbyus": {
+        "lo": 0.9985,
+        "hi": 1.0,
+        "sd": 0.0005152659507477606
+      },
+      "recall_suppobox": {
+        "lo": 0.3005,
+        "hi": 0.344,
+        "sd": 0.011230561862614005
+      },
+      "recall_zeus-newgoz": {
+        "lo": 1.0,
+        "hi": 1.0,
+        "sd": 0.0
+      }
+    },
+    "test": {
+      "wordlist_macro_recall": {
+        "lo": 0.2786666666666667,
+        "hi": 0.29967083333333333,
+        "sd": 0.005325685391467361
+      },
+      "benign_fpr": {
+        "lo": 0.12132426485297054,
+        "hi": 0.1342268453690738,
+        "sd": 0.0033705767237297425
+      },
+      "roc_auc": {
+        "lo": 0.7617997622024405,
+        "hi": 0.7716457117673535,
+        "sd": 0.002490044358720672
+      },
+      "recall_legit": {
+        "lo": 0.8657731546309262,
+        "hi": 0.8786757351470295,
+        "sd": 0.0033705767237297425
+      },
+      "recall_matsnu": {
+        "lo": 0.1255,
+        "hi": 0.158,
+        "sd": 0.008012384414142893
+      },
+      "recall_murofet": {
+        "lo": 1.0,
+        "hi": 1.0,
+        "sd": 0.0
+      },
+      "recall_ngioweb": {
+        "lo": 0.553,
+        "hi": 0.5975125,
+        "sd": 0.01145916531646175
+      },
+      "recall_pizd": {
+        "lo": 0.1355,
+        "hi": 0.1675,
+        "sd": 0.00803188606430644
+      },
+      "recall_tinba": {
+        "lo": 0.9975,
+        "hi": 1.0,
+        "sd": 0.0007218420879943202
+      }
+    }
+  },
+  "matched_fpr_test_threshold_from_test": [
+    {
+      "target": "1%",
+      "target_fpr": 0.01,
+      "threshold": 0.8915998935699463,
+      "achieved_fpr": 0.010002000400080016,
+      "matsnu": 0.0325,
+      "murofet": 0.994,
+      "ngioweb": 0.0435,
+      "pizd": 0.0105,
+      "tinba": 0.988
+    },
+    {
+      "target": "5%",
+      "target_fpr": 0.05,
+      "threshold": 0.7412806153297424,
+      "achieved_fpr": 0.05001000200040008,
+      "matsnu": 0.097,
+      "murofet": 0.999,
+      "ngioweb": 0.307,
+      "pizd": 0.065,
+      "tinba": 0.9975
+    },
+    {
+      "target": "10%",
+      "target_fpr": 0.1,
+      "threshold": 0.5770934820175171,
+      "achieved_fpr": 0.10002000400080016,
+      "matsnu": 0.128,
+      "murofet": 0.9995,
+      "ngioweb": 0.5035,
+      "pizd": 0.119,
+      "tinba": 0.999
+    },
+    {
+      "target": "ModernBERT@0.5 (4.44%)",
+      "target_fpr": 0.04440888177635527,
+      "threshold": 0.7621474266052246,
+      "achieved_fpr": 0.04440888177635527,
+      "matsnu": 0.0915,
+      "murofet": 0.999,
+      "ngioweb": 0.281,
+      "pizd": 0.0575,
+      "tinba": 0.9975
+    },
+    {
+      "target": "Coherent@0.5 (13.77%)",
+      "target_fpr": 0.13772754550910182,
+      "threshold": 0.47898048162460327,
+      "achieved_fpr": 0.13772754550910182,
+      "matsnu": 0.147,
+      "murofet": 1.0,
+      "ngioweb": 0.594,
+      "pizd": 0.1615,
+      "tinba": 0.9995
+    },
+    {
+      "target": "v3@0.5 (14.45%)",
+      "target_fpr": 0.14452890578115618,
+      "threshold": 0.4662928283214569,
+      "achieved_fpr": 0.14452890578115624,
+      "matsnu": 0.1495,
+      "murofet": 1.0,
+      "ngioweb": 0.6055,
+      "pizd": 0.1645,
+      "tinba": 0.9995
+    }
+  ],
+  "matched_fpr_test_threshold_from_val": [
+    {
+      "target": "1%",
+      "target_fpr": 0.01,
+      "threshold": 0.890567421913147,
+      "achieved_fpr": 0.010202040408081616,
+      "matsnu": 0.033,
+      "murofet": 0.994,
+      "ngioweb": 0.0435,
+      "pizd": 0.0105,
+      "tinba": 0.988
+    },
+    {
+      "target": "5%",
+      "target_fpr": 0.05,
+      "threshold": 0.7452488541603088,
+      "achieved_fpr": 0.048509701940388075,
+      "matsnu": 0.0965,
+      "murofet": 0.999,
+      "ngioweb": 0.3045,
+      "pizd": 0.063,
+      "tinba": 0.9975
+    },
+    {
+      "target": "10%",
+      "target_fpr": 0.1,
+      "threshold": 0.5916960835456848,
+      "achieved_fpr": 0.09501900380076016,
+      "matsnu": 0.125,
+      "murofet": 0.9995,
+      "ngioweb": 0.485,
+      "pizd": 0.1145,
+      "tinba": 0.9985
+    },
+    {
+      "target": "ModernBERT@0.5 (4.44%)",
+      "target_fpr": 0.04440888177635527,
+      "threshold": 0.7653409838676453,
+      "achieved_fpr": 0.04370874174834967,
+      "matsnu": 0.0895,
+      "murofet": 0.999,
+      "ngioweb": 0.276,
+      "pizd": 0.056,
+      "tinba": 0.9975
+    },
+    {
+      "target": "Coherent@0.5 (13.77%)",
+      "target_fpr": 0.13772754550910182,
+      "threshold": 0.49240875244140625,
+      "achieved_fpr": 0.1317263452690538,
+      "matsnu": 0.1435,
+      "murofet": 1.0,
+      "ngioweb": 0.582,
+      "pizd": 0.1535,
+      "tinba": 0.9995
+    },
+    {
+      "target": "v3@0.5 (14.45%)",
+      "target_fpr": 0.14452890578115618,
+      "threshold": 0.47539910674095154,
+      "achieved_fpr": 0.13982796559311864,
+      "matsnu": 0.1485,
+      "murofet": 1.0,
+      "ngioweb": 0.597,
+      "pizd": 0.1625,
+      "tinba": 0.9995
+    }
+  ],
+  "val_threshold_sweep": [
+    {
+      "thr": 0.5,
+      "wordlist_macro_recall": 0.35155260963815244,
+      "benign_accuracy": 0.8659054921243436
+    },
+    {
+      "thr": 0.4,
+      "wordlist_macro_recall": 0.40273094880773724,
+      "benign_accuracy": 0.8169847487290608
+    },
+    {
+      "thr": 0.3,
+      "wordlist_macro_recall": 0.46524412206103055,
+      "benign_accuracy": 0.7579798316526377
+    },
+    {
+      "thr": 0.2,
+      "wordlist_macro_recall": 0.5710996331499083,
+      "benign_accuracy": 0.6533044420368364
+    },
+    {
+      "thr": 0.15,
+      "wordlist_macro_recall": 0.6474463898615975,
+      "benign_accuracy": 0.5634636219684974
+    },
+    {
+      "thr": 0.1,
+      "wordlist_macro_recall": 0.7736324829081207,
+      "benign_accuracy": 0.41728477373114425
+    }
+  ],
+  "history": {
+    "train_loss": [
+      0.3833026657718762,
+      0.34187922035662394,
+      0.3290735570389322,
+      0.3198877987274905,
+      0.3120356894812101,
+      0.3050447941695032,
+      0.29767874466666505,
+      0.293151489576467,
+      0.29012494763931207
+    ],
+    "val_f1": [
+      0.6725240396348904,
+      0.6850268154805044,
+      0.6796909170433008,
+      0.6710914454277286,
+      0.672496418161158,
+      0.6803875307464484,
+      0.6624203821656051,
+      0.6739659367396593,
+      0.6657870699279407
+    ],
+    "val_auc": [
+      0.7706400284030669,
+      0.7792528943764732,
+      0.7754179184348925,
+      0.7701899395024869,
+      0.769938689295864,
+      0.77435962053148,
+      0.7608927164187591,
+      0.7666256892355274,
+      0.758187918415653
+    ],
+    "val_wordlist_macro_recall": [
+      0.31821927630481905,
+      0.35155260963815244,
+      0.3343860263465066,
+      0.3067219443054861,
+      0.3035556111389028,
+      0.3002165249291312,
+      0.2528834417208604,
+      0.2778817742204436,
+      0.2633818575954644
+    ],
+    "val_nw_macro_recall": [
+      0.8300000000000001,
+      0.8300000000000001,
+      0.8311666666666667,
+      0.8308333333333334,
+      0.8308333333333332,
+      0.8293333333333334,
+      0.8305000000000001,
+      0.8301666666666666,
+      0.8300000000000001
+    ],
+    "val_per_family": [
+      {
+        "bigviktor": 0.365,
+        "kraken": 0.49,
+        "legit": 0.866738894907909,
+        "manuelita": 0.3156578289144572,
+        "ranbyus": 1.0,
+        "suppobox": 0.274,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.417,
+        "kraken": 0.4905,
+        "legit": 0.8659054921243436,
+        "manuelita": 0.3156578289144572,
+        "ranbyus": 0.9995,
+        "suppobox": 0.322,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.37,
+        "kraken": 0.4945,
+        "legit": 0.8679056588049004,
+        "manuelita": 0.31615807903951976,
+        "ranbyus": 0.999,
+        "suppobox": 0.317,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.302,
+        "kraken": 0.494,
+        "legit": 0.873656138011501,
+        "manuelita": 0.33166583291645824,
+        "ranbyus": 0.9985,
+        "suppobox": 0.2865,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.2945,
+        "kraken": 0.4935,
+        "legit": 0.8803233602800233,
+        "manuelita": 0.33366683341670833,
+        "ranbyus": 0.999,
+        "suppobox": 0.2825,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.308,
+        "kraken": 0.489,
+        "legit": 0.9045753812817735,
+        "manuelita": 0.2991495747873937,
+        "ranbyus": 0.999,
+        "suppobox": 0.2935,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.222,
+        "kraken": 0.4925,
+        "legit": 0.9061588465705476,
+        "manuelita": 0.3006503251625813,
+        "ranbyus": 0.999,
+        "suppobox": 0.236,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.266,
+        "kraken": 0.4915,
+        "legit": 0.9099091590965914,
+        "manuelita": 0.29064532266133064,
+        "ranbyus": 0.999,
+        "suppobox": 0.277,
+        "zeus-newgoz": 1.0
+      },
+      {
+        "bigviktor": 0.236,
+        "kraken": 0.492,
+        "legit": 0.9044087007250604,
+        "manuelita": 0.2911455727863932,
+        "ranbyus": 0.998,
+        "suppobox": 0.263,
+        "zeus-newgoz": 1.0
+      }
+    ],
+    "val_benign_acc": [
+      0.866738894907909,
+      0.8659054921243436,
+      0.8679056588049004,
+      0.873656138011501,
+      0.8803233602800233,
+      0.9045753812817735,
+      0.9061588465705476,
+      0.9099091590965914,
+      0.9044087007250604
+    ],
+    "val_gate_mean": [
+      0.23428162932395935,
+      0.23142915964126587,
+      0.2400759905576706,
+      0.2218579202890396,
+      0.20943953096866608,
+      0.20713287591934204,
+      0.20417454838752747,
+      0.21046386659145355,
+      0.2181541919708252
+    ],
+    "lr": [
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      0.0001,
+      5e-05,
+      5e-05,
+      5e-05
+    ],
+    "epoch_seconds": [
+      1327.7346522808075,
+      1323.2925345897675,
+      1326.8387825489044,
+      1318.8573875427246,
+      1325.5960755348206,
+      1322.8808851242065,
+      1320.7853610515594,
+      1327.3387076854706,
+      1321.8262481689453
+    ],
+    "best_epoch": 2,
+    "best_val_wordlist_macro_recall": 0.35155260963815244
+  },
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "fasttext_backend": "fasttext",
+    "gpu": "Tesla T4",
+    "cudnn_deterministic": true,
+    "data_root": "/kaggle/input/datasets/walidmahmood/dga-merged-umudga-rhena",
+    "data_md5": {
+      "train.csv": "aeefe32c381e777f5ebc4b7be91fe385",
+      "val_unseen.csv": "838953cf7956e93bf24db53687008d2b",
+      "test_unseen.csv": "0c3dc8850f0cd3a3d747286c9bd76277",
+      "char_vocab.json": "defc1045a575a4b59c076c4f3ecaa5e2"
+    },
+    "wordninja": "2.0.0",
+    "fasttext": "0.9.3",
+    "gensim": "4.4.0",
+    "scikit-learn": "1.6.1"
+  }
+}

@@ -12,6 +12,7 @@ Each notebook trains on the 32-family train split, validates on the 6 held-out v
 | 04 | `04_modernbert_finetune.ipynb` | ModernBERT-Base (149.6M) fine-tune, configured 4 epochs, scored at checkpoint-6000 (epoch 0.61), AdamW lr 3e-5, FP16 | Kaggle T4 16 GB | `weights/modernbertweights/` (HF format) |
 | 05 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)**: smaller char encoder (1-layer BiLSTM, hidden 128) + word BiLSTM + explicit 6D FastText pairwise-cosine coherence vector | Kaggle T4 16 GB | `weights/dual_branch_coherent_best.pt` |
 | 06 | `06_final_test_evaluation.ipynb` | Displays the frozen test-unseen benchmark of all 7 systems from `reports/` (loads no model and no test CSV; the evaluation pass is `scripts/run_final_master_evaluation.py`) | Local | reads `reports/{figures,tables,metrics}/` |
+| — | `experiments/06_ablation_v3_plus_coherence.ipynb` | Ablation: v3 with only the coherence branch added (4.41M); trains and scores itself on val and test | Kaggle T4 16 GB | `results/ablation_{metrics,history}.json`, `results/ablation_report.txt`; weights not committed |
 | — | `experiments/v2_gate_fix.ipynb`, `experiments/a1_mean_pool.ipynb` | Earlier executed dual-branch runs (validation only, no test scoring) | Kaggle T4 16 GB | not kept |
 
 ## Results by notebook
@@ -25,6 +26,7 @@ Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val*
 | `03_dual_branch_v3.ipynb` | Dual-Branch v3 | 4,389,762 | 0.3892 | 0.256 | `weights/dual_branch_best.pt` |
 | `04_modernbert_finetune.ipynb` | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | 149.6M | 0.2605 | 0.350 | `weights/modernbertweights/training_weights/modernbert_best/` |
 | `05_dual_branch_coherent.ipynb` | Dual-Branch Coherent | 729,026 | 0.3484 | 0.310 | `weights/dual_branch_coherent_best.pt` |
+| `experiments/06_ablation_v3_plus_coherence.ipynb` | Ablation: v3 + coherence branch (scored in its own notebook) | 4,410,818 | 0.3516 | 0.289 | not committed |
 | `experiments/v2_gate_fix.ipynb` | Earlier experiment: dual-branch with the gate fix | 4,389,762 | 0.3214 | — | not kept |
 | `experiments/a1_mean_pool.ipynb` | Earlier experiment: dual-branch, mean-pooled word branch | 4,025,601 | 0.2727 | — | not kept |
 
@@ -36,7 +38,7 @@ Notes: weights are not committed. `weights/dual_branch_best.pt` was re-scored on
 - **Sampling (dual-branch models):** weighted sampler, wordlist rows weighted 6.0 (v3) / 5.2 (Coherent); ≈39% / ≈35% of sampled rows are wordlist (not an exact 1:1).
 - **Determinism:** `SEED=42` across Python/NumPy/PyTorch; char-dropout 5% (train only) and soft targets 0.05/0.95 in the two dual-branch models (not ModernBERT).
 - **FastText:** `cc.en.300.bin`, frozen — never fine-tuned.
-- **Test discipline:** no training notebook loads `test_unseen.csv`; it is read in `scripts/run_final_master_evaluation.py` (notebook 06 only displays that script's saved outputs).
+- **Test discipline:** none of the seven systems' training notebooks loads `test_unseen.csv`; it is read in `scripts/run_final_master_evaluation.py` (notebook 06 only displays that script's saved outputs). The later ablation notebook loads it (row counts, and a dry run of the reporting code on a few hundred rows with untrained weights) and scores its own model on it after training; its checkpoint selection uses validation only.
 
 ## What the baseline notebooks print
 

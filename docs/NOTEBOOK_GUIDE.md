@@ -15,6 +15,8 @@ Every notebook in [`training/`](../training) is committed **with its outputs int
 | `05_dual_branch_coherent.ipynb` | **Dual-Branch Coherent (0.73M)** — adds the 6D coherence vector | Executed | Kaggle T4 16 GB | best val WL macro-recall 34.84%, non-WL ≈ 1.00 (over `ranbyus` and `zeus-newgoz` only), includes the coherence-hypothesis verification cell (8 hand-picked domains) |
 | `06_final_test_evaluation.ipynb` | **Displays** the frozen test-unseen benchmark of all 7 systems (tables, figures) from `reports/`; it loads no model and no test CSV. The evaluation pass itself is `scripts/run_final_master_evaluation.py` | Executed locally (`G:\dga_killer` paths, Python 3.13) | local | the master tables in the README |
 
+**Ablation (added after the benchmark):** `training/experiments/06_ablation_v3_plus_coherence.ipynb` trains v3 with only the coherence branch added (Kaggle T4, Python 3.13.16, PyTorch 2.11; 9 epochs of about 22 minutes, best epoch 2) and scores it on val and test: val WL macro-recall 35.16%, test 28.90%. Outputs: `training/results/ablation_{metrics,history}.json` and `ablation_report.txt`.
+
 Earlier executed experiments, validation only (never scored on test-unseen; their weights are not kept), in [`training/experiments/`](../training/experiments): `v2_gate_fix.ipynb` (the dual-branch with the gate fix, best val WL macro-recall 0.3214) and `a1_mean_pool.ipynb` (the mean-pooled word-branch dual-branch, best val WL macro-recall 0.2727). The earlier code-only companions of 03/04/05 and the byte-identical `FINAL-EVALUATION.ipynb` mirror of 06 were removed in favour of the executed notebooks above; unexecuted development iterations are not tracked.
 
 ## 2. Datasets & inputs used by every notebook

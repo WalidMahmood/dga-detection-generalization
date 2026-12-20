@@ -42,17 +42,17 @@ The only signal that separates the two rows above is **word meaning** — invisi
 
 ### What this work contributes
 
-1. **A blind zero-day benchmark for wordlist DGAs.** A strict Leave-Families-Out (LFO) protocol over 43 DGA families + benign traffic (1.3M domains): model selection on 6 held-out validation families, and a single one-shot evaluation on 5 completely unseen test families — three of them wordlist, including `matsnu`, the family with the lowest recall for ModernBERT and Coherent (91% of its SLDs are hyphen-joined dictionary words).
-2. **Two dual-branch architectures, compared against each other (single seed; the two differ in more than the coherence vector, see §4 and F2):**
+1. **A blind zero-day benchmark for wordlist DGAs.** A strict Leave-Families-Out (LFO) protocol over 43 DGA families + benign traffic (1.3M domains): model selection on 6 held-out validation families, and a single one-shot evaluation of the seven systems on 5 completely unseen test families — three of them wordlist, including `matsnu`, the family with the lowest recall for ModernBERT and Coherent (91% of its SLDs are hyphen-joined dictionary words).
+2. **Two dual-branch architectures, compared against each other (single seed; the two differ in more than the coherence vector, see §4 and F2), plus a one-change ablation of the coherence branch (F8):**
    - **Dual-Branch v3** (4.39M parameters) — character BiLSTM + FastText word-sequence BiLSTM with learnable gated fusion (the larger comparison model), and
    - **Dual-Branch Coherent** (0.73M parameters) — a smaller variant of the same design (1-layer char encoder, different training recipe) plus an explicit **6-dimensional semantic coherence vector** (min/mean/max pairwise FastText cosine similarity of Viterbi-segmented words, token count, dictionary coverage, hyphen flag).
 3. **Two soft-voting ensembles** (ModernBERT + each dual-branch variant) evaluated as candidate operating points (no threshold tuning or deployment evaluation was run; see F6).
-4. **Empirical findings with a methodological point:** published wordlist-DGA numbers (e.g. Leyva La O et al.) are measured with other wordlist families in training, and this repo does not run the contrast that would quantify any inflation from that. Under fully blind conditions, a fine-tuned 149.6M ModernBERT reaches only 14.15% recall on `matsnu`, while the 0.73M coherence model reaches 17.60% (one seed). [Key findings →](docs/FINDINGS.md)
+4. **Empirical findings with a methodological point:** published wordlist-DGA numbers (e.g. Leyva La O et al.) are measured with other wordlist families in training, and this repo does not run the contrast that would quantify any inflation from that. Under fully blind conditions, a fine-tuned 149.6M ModernBERT reaches only 14.15% recall on `matsnu`, while the 0.73M coherence model reaches 17.60% at about three times the false-positive rate (one seed). A one-change ablation does not show that the coherence branch helps (F8). [Key findings →](docs/FINDINGS.md)
 
 ### Hypotheses
 
-- **H1 — Semantic coherence.** Pairwise cosine distance between segmented word tokens in a frozen embedding space is an orthogonal detection signal for artificial dictionary concatenations that does not require memorizing any family's wordlist.
-- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149.6M-parameter pretrained transformer on dictionary-compound families such as `matsnu` (tested on that one family only; see F3).
+- **H1 — Semantic coherence.** Pairwise cosine distance between segmented word tokens in a frozen embedding space is an orthogonal detection signal for artificial dictionary concatenations that does not require memorizing any family's wordlist. (The one-change ablation, F8, shows no consistent benefit.)
+- **H2 — Architectural efficiency.** A specialized 0.73M-parameter network with an explicit coherence feature can beat a 149.6M-parameter pretrained transformer on dictionary-compound families such as `matsnu` (tested on that one family only, at τ = 0.50; not established at a matched false-positive rate; see F3).
 
 ---
 
@@ -83,7 +83,7 @@ This work evaluates **everything under the harder condition**: no test family is
 | **Test-Unseen** | 19,998 | 10,000 | 9,998 | **5 zero-day** (wordlist: `ngioweb`, `pizd`, `matsnu`; non-wordlist: `tinba`, `murofet`) | **Frozen, one-shot final benchmark** |
 
 > [!IMPORTANT]
-> **Leak-free guarantees:** (1) no full domain string appears in more than one split (cross-split exact-match check on the raw domain: 0 collisions). This holds at the full-domain level only: after TLD stripping, 1,311 val-unseen and 974 test-unseen second-level domains (SLDs) also occur in train, and 73 SLDs occur in both val-unseen and test-unseen (counted on `data/processed/*.csv`; 99% of the overlapping rows are benign); (2) the 5 test families were excluded from every training and model-selection decision and evaluated **once**, after all training was frozen; (3) multi-variant families (e.g., `gozi_gpl/luther/nasa/rfc4343`) are version-grouped so no variant of a family can straddle splits. Design rationale for every split decision: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
+> **Leak-free guarantees:** (1) no full domain string appears in more than one split (cross-split exact-match check on the raw domain: 0 collisions). This holds at the full-domain level only: after TLD stripping, 1,311 val-unseen and 974 test-unseen second-level domains (SLDs) also occur in train, and 73 SLDs occur in both val-unseen and test-unseen (counted on `data/processed/*.csv`; 99% of the overlapping rows are benign); (2) the 5 test families were excluded from every training and model-selection decision, and the seven systems were evaluated on them **once**, after all their training was frozen (the ablation model of F8 was trained and scored later); (3) multi-variant families (e.g., `gozi_gpl/luther/nasa/rfc4343`) are version-grouped so no variant of a family can straddle splits. Design rationale for every split decision: [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
 
 ---
 
@@ -139,6 +139,7 @@ Wordlist macro-recall at τ = 0.50, as printed by the executed notebooks. **Val*
 | [`03_dual_branch_v3`](training/03_dual_branch_v3.ipynb) | Dual-Branch v3 | 4,389,762 | 0.3892 | 0.256 | `training/weights/dual_branch_best.pt` |
 | [`04_modernbert_finetune`](training/04_modernbert_finetune.ipynb) | ModernBERT-Base, scored at checkpoint-6000 (epoch 0.61) | 149.6M | 0.2605 | 0.350 | `training/weights/modernbertweights/training_weights/modernbert_best/` |
 | [`05_dual_branch_coherent`](training/05_dual_branch_coherent.ipynb) | Dual-Branch Coherent | 729,026 | 0.3484 | 0.310 | `training/weights/dual_branch_coherent_best.pt` |
+| [`experiments/06_ablation_v3_plus_coherence`](training/experiments/06_ablation_v3_plus_coherence.ipynb) | Ablation: v3 + coherence branch (scored in its own notebook) | 4,410,818 | 0.3516 | 0.289 | not committed |
 | [`experiments/v2_gate_fix`](training/experiments/v2_gate_fix.ipynb) | Earlier experiment: dual-branch with the gate fix | 4,389,762 | 0.3214 | — | not kept |
 | [`experiments/a1_mean_pool`](training/experiments/a1_mean_pool.ipynb) | Earlier experiment: dual-branch, mean-pooled word branch | 4,025,601 | 0.2727 | — | not kept |
 
@@ -168,6 +169,21 @@ Notes: weights are not committed. `dual_branch_best.pt` was re-scored on val-uns
 | **Ensemble 1 (BERT + v3)** | 66.40% | 19.45% | 12.80% | **100.00%** | 99.95% | 94.84% |
 | **Ensemble 2 (BERT + Coh)** | 68.30% | 20.40% | 14.05% | **100.00%** | **100.00%** | 94.88% |
 
+### 95% bootstrap intervals (test split, τ = 0.50)
+
+Percentile bootstrap, stratified by family, 10,000 resamples ([`scripts/bootstrap_ci.py`](scripts/bootstrap_ci.py), output in [`reports/metrics/bootstrap_ci.json`](reports/metrics/bootstrap_ci.json)). All values are percentages. **They describe test-set sampling noise only**: each model is one training run, so they say nothing about how much a re-trained model would differ. ROC-AUC and PR-AUC need per-sample scores, which were saved only for the ablation run.
+
+| System | `ngioweb` | `pizd` | `matsnu` | `tinba` | `murofet` | Zero-shot WL | WL macro | Non-WL macro | Benign FPR | F1 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Random Forest | 7.8–10.3 | 15.0–18.3 | 8.0–10.5 | 92.8–94.8 | 91.9–94.2 | 11.9–13.9 | 10.9–12.5 | 92.7–94.2 | 16.6–18.1 | 54.3–55.5 |
+| XGBoost | 5.2–7.4 | 12.0–15.1 | 0.5–1.4 | 93.8–95.8 | 92.1–94.3 | 9.0–10.9 | 6.3–7.6 | 93.3–94.8 | 13.2–14.5 | 53.2–54.2 |
+| Dual-Branch v3 | 47.6–52.0 | 9.8–12.6 | 14.1–17.3 | 99.8–100.0 | 99.9–100.0 | 29.2–31.8 | 24.5–26.6 | 99.8–100.0 | 13.8–15.2 | 64.6–65.7 |
+| v3 + coherence (ablation) | 55.2–59.6 | 13.5–16.7 | 12.7–15.8 | 99.8–100.0 | 100.0–100.0 | 34.9–37.6 | 27.9–29.9 | 99.9–100.0 | 12.1–13.4 | 66.9–67.9 |
+| Dual-Branch Coherent | 55.0–59.2 | 16.7–20.1 | 16.0–19.4 | 99.8–100.0 | 100.0–100.0 | 36.4–39.1 | 30.0–32.1 | 99.9–100.0 | 13.1–14.5 | 67.4–68.6 |
+| ModernBERT-Base | 66.2–70.3 | 20.8–24.5 | 12.7–15.7 | 99.7–100.0 | 99.9–100.0 | 44.1–46.8 | 34.0–36.1 | 99.8–100.0 | 4.0–4.9 | 73.2–74.2 |
+| Ensemble 1 (BERT + v3) | 64.3–68.4 | 17.8–21.1 | 11.3–14.3 | 100.0–100.0 | 99.9–100.0 | 41.6–44.2 | 31.9–33.9 | 99.9–100.0 | 4.7–5.6 | 71.9–73.0 |
+| Ensemble 2 (BERT + Coh) | 66.2–70.3 | 18.6–22.1 | 12.5–15.6 | 100.0–100.0 | 100.0–100.0 | 43.0–45.7 | 33.2–35.2 | 100.0–100.0 | 4.7–5.6 | 72.6–73.6 |
+
 ### Full diagnostics (τ = 0.50)
 
 | Model | Accuracy | Precision | Recall | Specificity | FPR | F1 (binary) | MCC | TP | FP | TN | FN |
@@ -188,11 +204,11 @@ Machine-readable copies: [`reports/metrics/complete_evaluation_metrics.json`](re
 
 **F1 — Classical lexical features recover little of the unseen wordlist families.** Random Forest (fit on a 100k-row sample) reaches 11.67% and XGBoost 6.93% wordlist macro-recall; on `matsnu` XGBoost detects 19 of 2,000 domains (0.95%). Handcrafted statistics (entropy, vowel/consonant ratios, common-bigram/trigram ratios, length) do much better on the unseen non-wordlist families (93–94%).
 
-**F2 — The Coherent model beats v3, but this is not a controlled ablation.** The 0.73M Coherent model reaches 31.03% wordlist macro-recall vs 25.57% for the 4.39M v3 (**+5.46 points absolute, +21.4% relative**) and `matsnu` recall 17.60% vs 15.70%. The two models differ in more than the coherence vector: v3 has a 2-layer, 320-unit char BiLSTM, dropout 0.5, lr 1e-4, batch 64 × 2 and a 0.60 non-wordlist floor (early-stopped at epoch 8); Coherent has a 1-layer, 128-unit char BiLSTM, dropout 0.4, lr 3e-4, batch 128, 8 epochs and no floor. Both best checkpoints are epoch 1, and there is one seed per model. The gain therefore cannot be attributed to the coherence vector alone; the smaller size only shows it is not explained by extra capacity.
+**F2 — The Coherent model beats v3, but this is not a controlled ablation.** The 0.73M Coherent model reaches 31.03% wordlist macro-recall vs 25.57% for the 4.39M v3 (**+5.46 points absolute, +21.4% relative**) and `matsnu` recall 17.60% vs 15.70%. The two models differ in more than the coherence vector: v3 has a 2-layer, 320-unit char BiLSTM, dropout 0.5, lr 1e-4, batch 64 × 2 and a 0.60 non-wordlist floor (early-stopped at epoch 8); Coherent has a 1-layer, 128-unit char BiLSTM, dropout 0.4, lr 3e-4, batch 128, 8 epochs and no floor. Both best checkpoints are epoch 1, and there is one seed per model. The gain therefore cannot be attributed to the coherence vector alone; the smaller size only shows it is not explained by extra capacity. F8 reports the version that changes only the coherence branch.
 
-**F3 — The `matsnu` result: 0.73M beats 149.6M on one family.** On `matsnu` (91% of its SLDs contain one or two hyphens), Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative** (69 more detections; one seed, one family). *Why* is not established here. A hypothesis is that BPE subwords make concatenations look fluent to ModernBERT while low FastText similarity between the segmented words flags them; nothing in this repo tests it (no tokenizer or feature ablation, and the one notebook cell that prints coherence values covers 8 hand-picked domains in which benign and DGA values overlap). On `ngioweb` (68% hyphenated pronounceable pseudo-words) and `pizd` (no hyphens, English words) ModernBERT is ahead (68.25%/22.65% vs 57.10%/18.40%).
+**F3 — The `matsnu` result: 0.73M beats 149.6M on one family.** On `matsnu` (91% of its SLDs contain one or two hyphens), Dual-Branch Coherent detects 352/2,000 (17.60%) vs ModernBERT's 283/2,000 (14.15%) — **+24.4% relative** (69 more detections; one seed, one family), at about three times ModernBERT's false-positive rate (13.77% vs 4.44%). *Why* is not established here. A hypothesis is that BPE subwords make concatenations look fluent to ModernBERT while low FastText similarity between the segmented words flags them; no tokenizer analysis was run, the one-change ablation (F8) did not raise `matsnu` recall, and the one notebook cell that prints coherence values covers 8 hand-picked domains in which benign and DGA values overlap. On `ngioweb` (68% hyphenated pronounceable pseudo-words) and `pizd` (no hyphens, English words) ModernBERT is ahead (68.25%/22.65% vs 57.10%/18.40%).
 
-**F4 — ModernBERT wins overall, and that is part of the result.** Best F1 (0.7372 vs 0.6799), ROC-AUC (0.8330), and benign specificity (95.56% — 444 false positives vs 1,377), A likely reason is that web-scale pretraining gives it a better model of legitimate naming, but no error analysis of the false positives was run, so this is a hypothesis. The honest summary: **the transformer dominates aggregate and specificity metrics; the coherence model dominates exactly where the zero-day threat model is hardest.**
+**F4 — ModernBERT wins overall, and that is part of the result.** Best F1 (0.7372 vs 0.6799), ROC-AUC (0.8330), and benign specificity (95.56% — 444 false positives vs 1,377), A likely reason is that web-scale pretraining gives it a better model of legitimate naming, but no error analysis of the false positives was run, so this is a hypothesis. The honest summary: **the transformer dominates aggregate and specificity metrics; Coherent's higher `matsnu` recall comes at about three times its false-positive rate, and the two have not been compared at a matched rate.**
 
 **F5 — Efficiency per parameter.**
 
@@ -207,6 +223,20 @@ Coherent delivers ~180× ModernBERT's wordlist recall per million parameters, tr
 **F6 — Soft-voting with ModernBERT did not improve on ModernBERT alone.** Ensemble 2 (BERT + Coherent): 100.00% recall on unseen non-wordlist families (ModernBERT 99.90%), but 34.25% wordlist macro-recall (35.02%), 94.88% benign specificity (95.56%; 512 vs 444 false alarms), F1 0.7310 (0.7372) and ROC-AUC 0.8085 (0.8330). Ensemble 1 (BERT + v3) is likewise below ModernBERT on wordlist macro-recall (32.88%), specificity (94.84%), F1 (0.7244) and AUC (0.7977). No threshold tuning or deployment evaluation was run, so neither ensemble is established as a deployable operating point.
 
 **F7 — Validation wordlist recall did not predict test wordlist recall for the dual-branch models.** Moving from the validation families to the unseen test families, every model except ModernBERT loses wordlist macro-recall: Random Forest 21.77% → 11.67% (↓10.10), XGBoost 16.17% → 6.93% (↓9.24), Dual-Branch v3 38.92% → 25.57% (↓13.35) and Dual-Branch Coherent 34.84% → 31.03% (↓3.81). Only ModernBERT rises, 26.05% → 35.02% (↑8.97). The validation ordering (v3 > Coherent > ModernBERT) is the reverse of the test ordering (ModernBERT > Coherent > v3). Caveats: one seed per model, three validation wordlist families of 2,000 domains each, and all three deep models' selected checkpoints come from within the first epoch (v3 and Coherent: epoch 1, after which validation wordlist recall fell; ModernBERT: step 6,000, epoch 0.61), so the validation ordering is weak evidence about test behaviour and these numbers do not show that selecting on `val_wordlist_macro_recall` picks structure that transfers. Full numbers: [`docs/FINDINGS.md`](docs/FINDINGS.md).
+
+**F8 — A one-change ablation does not show that the coherence branch helps.** v3 was trained again with only Coherent's coherence branch added (4,410,818 parameters, seed value 42, one run; [`training/experiments/06_ablation_v3_plus_coherence.ipynb`](training/experiments/06_ablation_v3_plus_coherence.ipynb)). 95% bootstrap intervals in parentheses:
+
+| | v3 | v3 + coherence |
+| :--- | :---: | :---: |
+| Val WL macro | 38.92% (37.7–40.1) | 35.16% (33.9–36.3) |
+| Test WL macro | 25.57% (24.5–26.6) | 28.90% (27.9–29.9) |
+| `ngioweb` | 49.85% (47.6–52.0) | 57.45% (55.2–59.6) |
+| `pizd` | 11.15% (9.8–12.6) | 15.05% (13.5–16.7) |
+| `matsnu` | 15.70% (14.1–17.3) | 14.20% (12.7–15.8) |
+| Test benign FPR | 14.45% (13.8–15.2) | 12.77% (12.1–13.4) |
+| Test ROC-AUC | 0.7440 | 0.7668 (0.762–0.772) |
+
+Test wordlist macro-recall rose by 3.33 points and validation wordlist macro-recall fell by 3.77, each with non-overlapping intervals, so the effect changes sign with the set of unseen families. Validation wordlist macro-recall also ranged from 0.23 to 0.39 across the epochs of the single v3 run. `matsnu` did not rise: at v3's false-positive rate the ablation model detects 14.95% (v3 15.70%), at Coherent's 14.70% (Coherent 17.60%) and at ModernBERT's 9.15% (ModernBERT 14.15%). Caveats: one run per arm, different random streams despite the same seed value, a later software stack, and the run was made after the test results were known.
 
 ---
 
@@ -251,7 +281,7 @@ Stated plainly, so the results can be judged accurately:
 7. **Segmentation & embedding coverage.** `wordninja` uses unigram frequencies — boundary errors on rare or multilingual concatenations degrade the coherence vector; FastText embeddings are English-centric (IDNs and non-English wordlist DGAs need multilingual spaces).
 8. **Threshold calibration.** All reported numbers use τ = 0.50; SOC deployment requires tuning against a cost-sensitive false-positive budget (see `fig6` for the full trade-off curve).
 9. **Family grouping is a judgement call.** The wordlist / non-wordlist labels are this repo's own grouping (see `docs/DATASETS.md`); `banjori` is counted as wordlist and kept in training, and some sources do list it as dictionary-based, but its wordlist status was not independently verified here. `charbot` is an adversarially generated family included for robustness.
-10. **One run per model.** Every number is a single seed (`SEED=42`) with no confidence intervals; both dual-branch checkpoints are epoch 1 and ModernBERT's is step 6,000, so validation-based selection is weak (F7).
+10. **One run per model.** Every number is a single seed (`SEED=42`). The bootstrap intervals in §5 cover test-set sampling only, not training-run variation; both dual-branch checkpoints are epoch 1 and ModernBERT's is step 6,000, so validation-based selection is weak (F7).
 11. **SLD overlap across splits.** Splits are disjoint on families and on full domain strings, but 1,311 val and 974 test SLDs also occur in train and 73 SLDs occur in both val and test (§3); this was not removed and its effect on the results was not measured.
 
 ---
@@ -283,9 +313,9 @@ dga-detection-generalization/
 │   ├── 04_modernbert_finetune.ipynb #   ModernBERT fine-tune (executed, Kaggle T4)
 │   ├── 05_dual_branch_coherent.ipynb #  Dual-Branch Coherent (executed, Kaggle T4)
 │   ├── 06_final_test_evaluation.ipynb # Displays the frozen test benchmark outputs (executed locally)
-│   ├── experiments/                 #   Earlier executed runs, val only: v2_gate_fix, a1_mean_pool
+│   ├── experiments/                 #   06_ablation_v3_plus_coherence; earlier val-only runs v2_gate_fix, a1_mean_pool
 │   ├── figures/                     #   Baseline QA plots (RF/XGBoost diagnostics) + copies of fig1-8
-│   ├── results/baselines/           #   rf_metrics.json, xgb_metrics.json
+│   ├── results/                     #   ablation_{metrics,history}.json, ablation_report.txt, baselines/
 │   └── weights/                     #   Model checkpoints (not redistributed)
 │
 ├── paper/                           # LaTeX source, PDF and figures of the write-up
@@ -293,12 +323,13 @@ dga-detection-generalization/
 ├── reports/
 │   ├── figures/                     # 9 publication figures (300 DPI)
 │   ├── tables/                      # LaTeX + CSV benchmark tables
-│   └── metrics/complete_evaluation_metrics.json   # Master benchmark, machine-readable
+│   └── metrics/                     # complete_evaluation_metrics.json, bootstrap_ci.json
 │
 └── scripts/
     ├── run_final_master_evaluation.py   # Full re-evaluation (needs data + weights)
     ├── train_rf_xgboost.py              # Classical baseline trainer
     ├── generate_model_diagrams.py       # Architecture figure generator
+    ├── bootstrap_ci.py                  # 95% intervals from per-family results
     └── verify_results.py                # Recompute reported numbers from committed metrics
 ```
 
@@ -314,7 +345,8 @@ dga-detection-generalization/
 git clone https://github.com/WalidMahmood/dga-detection-generalization.git
 cd dga-detection-generalization
 pip install -r requirements.txt
-python scripts/verify_results.py     # recomputes every table & derived claim from reports/metrics/
+python scripts/bootstrap_ci.py       # recomputes the 95% intervals
+python scripts/verify_results.py     # checks tables & derived claims against the committed results
 ```
 
 **Inspect the executed runs.** Every notebook in [`training/`](training) is committed with outputs intact — training logs, per-epoch metrics, checkpoint selection, and evaluation cells: baselines (`01`, `02`), Dual-Branch v3 (`03_dual_branch_v3`), ModernBERT fine-tune (`04_modernbert_finetune`), Dual-Branch Coherent (`05_dual_branch_coherent`), and the frozen test benchmark (`06_final_test_evaluation`); the two earlier executed experiments (v2 gate fix, A1 mean-pool; validation only) are in [`training/experiments/`](training/experiments). [`docs/NOTEBOOK_GUIDE.md`](docs/NOTEBOOK_GUIDE.md) maps each file, its hardware, runtime, and artifacts.

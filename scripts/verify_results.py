@@ -15,6 +15,9 @@ Checks:
      in README section 5 (notebook map) and section 7, against the outputs
      printed by the executed notebooks and training/results/baselines/*.json;
      test columns against the metrics JSON.
+  5. The one-change ablation (training/results/ablation_metrics.json) and the 95%
+     intervals (reports/metrics/bootstrap_ci.json) as they appear in README.md,
+     docs/FINDINGS.md and paper/paper.tex.
 
 Run from the repository root:  python scripts/verify_results.py
 Exits non-zero on any mismatch. No dataset, weights, or GPU required.
@@ -231,6 +234,124 @@ def verify_notebook_numbers(readme: str, bench: dict) -> None:
               close(numeric(r[6].split("(")[0]) - numeric(r[5]), d_wl, tol=0.011))
 
 
+def verify_ablation_and_intervals(readme: str, data: dict) -> None:
+    print("\n== One-change ablation and 95% intervals ==")
+    try:
+        abl = json.loads((TRAINING / "results" / "ablation_metrics.json").read_text(encoding="utf-8"))
+        ci = json.loads((REPO / "reports" / "metrics" / "bootstrap_ci.json").read_text(encoding="utf-8"))
+        paper = (REPO / "paper" / "paper.tex").read_text(encoding="utf-8")
+        findings = (REPO / "docs" / "FINDINGS.md").read_text(encoding="utf-8")
+        v3_nb = nb_text(TRAINING / "03_dual_branch_v3.ipynb")
+        nbv = notebook_val_metrics()
+    except (OSError, ValueError, KeyError) as e:
+        check("ablation artifacts readable", False, str(e))
+        return
+
+    ABL = "v3 + coherence (ablation)"
+    sizes = {"ngioweb": 2000, "pizd": 2000, "matsnu": 2000, "tinba": 2000, "murofet": 2000, "legit": 9998}
+
+    # the ablation's own numbers are consistent with each other
+    t, v = abl["test"], abl["val"]
+    fam = t["per_family_recall"]
+    check("ablation parameter count 4,410,818", abl["params"] == 4_410_818, str(abl["params"]))
+    check("ablation test WL macro = mean of its three families",
+          close(t["wordlist_macro_recall"], (fam["ngioweb"] + fam["pizd"] + fam["matsnu"]) / 3, tol=1e-9))
+    check("ablation false positives = FPR x 9,998", t["false_positives"] == round(t["benign_fpr"] * sizes["legit"]))
+    check("ablation val WL macro = best value in its training history",
+          close(v["wordlist_macro_recall"], abl["history"]["best_val_wordlist_macro_recall"], tol=1e-9))
+
+    # interval file agrees with the committed point estimates and with the binomial formula
+    recalls = dict(data["per_family_breakdown"])
+    recalls[ABL] = fam
+    bad = []
+    for system, m in ci["test"].items():
+        for key, x in m.items():
+            if not x["lo"] - 2e-3 <= x["point"] <= x["hi"] + 2e-3:
+                bad.append(f"{system}/{key}: point outside interval")
+        for f, n in sizes.items():
+            if f == "legit":
+                continue
+            p = recalls[system][f]
+            if not close(m[f]["point"], p, tol=1e-3):
+                bad.append(f"{system}/{f}: point {m[f]['point']} vs {p}")
+            half = (m[f]["hi"] - m[f]["lo"]) / 2
+            if not close(half, 1.96 * math.sqrt(p * (1 - p) / n), tol=2.5e-3):
+                bad.append(f"{system}/{f}: half-width {half:.4f}")
+    check("interval file: 8 systems, points and widths consistent", len(ci["test"]) == 8 and not bad, "; ".join(bad[:4]))
+
+    pct = lambda x: f"{x * 100:.1f}"
+    cols = ["ngioweb", "pizd", "matsnu", "tinba", "murofet", "zero_shot_wl", "wl_macro", "non_wl_macro",
+            "benign_fpr", "f1"]
+    names = {"Random Forest": ("Random Forest", "Rand.\\ Forest"), "XGBoost": ("XGBoost", "XGBoost"),
+             "Dual-Branch (v3)": ("Dual-Branch v3", "Dual v3"), ABL: (ABL, "v3 + coh."),
+             "Dual-Branch Coherent": ("Dual-Branch Coherent", "Dual Coherent"),
+             "ModernBERT-Base": ("ModernBERT-Base", "ModernBERT"),
+             "Ensemble (BERT + Dual v3)": ("Ensemble 1 (BERT + v3)", "Ensemble 1"),
+             "Ensemble (BERT + Dual Coh)": ("Ensemble 2 (BERT + Coh)", "Ensemble 2")}
+    for system, (md_name, tex_name) in names.items():
+        m = ci["test"][system]
+        md = f"| {md_name} | " + " | ".join(f"{pct(m[c]['lo'])}\u2013{pct(m[c]['hi'])}" for c in cols) + " |"
+        tex = f"{tex_name} & " + " & ".join(f"{pct(m[c]['lo'])}--{pct(m[c]['hi'])}" for c in cols) + " \\\\"
+        check(f"README interval row: {md_name}", md in readme)
+        check(f"paper interval row: {tex_name}", tex in paper)
+
+    # ablation table: v3 beside v3 + coherence
+    v3_t = data["per_family_breakdown"]["Dual-Branch (v3)"]
+    a, b = ci["test"]["Dual-Branch (v3)"], ci["test"][ABL]
+    va, vb = ci["val"]["Dual-Branch (v3)"]["wl_macro"], ci["val"][ABL]["wl_macro"]
+    pairs = {
+        "Val WL macro": (nbv["Dual-Branch v3"][0], va, v["wordlist_macro_recall"], vb),
+        "Test WL macro": (a["wl_macro"]["point"], a["wl_macro"], b["wl_macro"]["point"], b["wl_macro"]),
+        "ngioweb": (v3_t["ngioweb"], a["ngioweb"], fam["ngioweb"], b["ngioweb"]),
+        "pizd": (v3_t["pizd"], a["pizd"], fam["pizd"], b["pizd"]),
+        "matsnu": (v3_t["matsnu"], a["matsnu"], fam["matsnu"], b["matsnu"]),
+        "Test benign FPR": (1 - v3_t["legit"], a["benign_fpr"], t["benign_fpr"], b["benign_fpr"]),
+    }
+    for label, (p3, c3, pa, ca) in pairs.items():
+        cell = lambda p, c, unit, dash: f"{p * 100:.2f}{unit} ({pct(c['lo'])}{dash}{pct(c['hi'])})"
+        tex = f"& {cell(p3, c3, '', '--')} & {cell(pa, ca, '', '--')} \\\\"
+        md = f"| {cell(p3, c3, '%', chr(8211))} | {cell(pa, ca, '%', chr(8211))} |"
+        check(f"paper ablation row: {label}", tex in paper, tex)
+        check(f"README + FINDINGS ablation row: {label}", md in readme and md in findings, md)
+    auc = abl["bootstrap_95ci"]["test"]["roc_auc"]
+    auc_cell = f"{t['roc_auc']:.4f} ({auc['lo']:.3f}--{auc['hi']:.3f})"
+    check("paper ablation ROC-AUC with interval", auc_cell in paper, auc_cell)
+
+    # matched false-positive rate
+    by_target = {r["target"]: r for r in abl["matched_fpr_test_threshold_from_test"]}
+    by_val = {r["target"]: r for r in abl["matched_fpr_test_threshold_from_val"]}
+    spread = 0.0
+    for target in ("ModernBERT@0.5 (4.44%)", "Coherent@0.5 (13.77%)", "v3@0.5 (14.45%)"):
+        m = ci["matched_fpr_ablation"][target]
+        fams = ("ngioweb", "pizd", "matsnu")
+        tex = "v3 + coh. & " + " & ".join(
+            f"{by_target[target][f] * 100:.2f} ({pct(m[f]['lo'])}--{pct(m[f]['hi'])})" for f in fams) + " \\\\"
+        check(f"paper matched-FPR row: {target}", tex in paper, tex)
+        spread = max([spread] + [abs(by_target[target][f] - by_val[target][f]) * 100 for f in fams])
+    check("matched-FPR: val-chosen thresholds move recall by at most 1.2 points", spread <= 1.2 + 1e-6, f"{spread:.3f}")
+
+    # differences quoted in the text
+    ref = {k: data["per_family_breakdown"][k] for k in data["per_family_breakdown"]}
+    coh, bert = ref["Dual-Branch Coherent"], ref["ModernBERT-Base"]
+    at_v3, at_coh, at_bert = (by_target[x] for x in
+                              ("v3@0.5 (14.45%)", "Coherent@0.5 (13.77%)", "ModernBERT@0.5 (4.44%)"))
+    quoted = [("test WL gain 3.33", t["wordlist_macro_recall"] - a["wl_macro"]["point"], 3.33),
+              ("val WL loss 3.77", nbv["Dual-Branch v3"][0] - v["wordlist_macro_recall"], 3.77),
+              ("FPR reduction 1.68", (1 - v3_t["legit"]) - t["benign_fpr"], 1.68),
+              ("ngioweb +10.7 at v3 FPR", at_v3["ngioweb"] - v3_t["ngioweb"], 10.7),
+              ("pizd +5.3 at v3 FPR", at_v3["pizd"] - v3_t["pizd"], 5.3),
+              ("matsnu 2.9 below Coherent", coh["matsnu"] - at_coh["matsnu"], 2.9),
+              ("matsnu 5.0 below ModernBERT", bert["matsnu"] - at_bert["matsnu"], 5.0)]
+    for label, got, want in quoted:
+        check(f"quoted difference: {label}", close(got * 100, want, tol=0.011), f"computed {got * 100:.3f}")
+    v3_epochs = [float(x) for x in re.findall(r"Epoch \d+ .*?wordlist macro ([\d.]+)", v3_nb)]
+    ab_epochs = abl["history"]["val_wordlist_macro_recall"]
+    check("epoch ranges quoted: v3 0.23-0.39, ablation 0.25-0.35",
+          bool(v3_epochs) and (round(min(v3_epochs), 2), round(max(v3_epochs), 2),
+                               round(min(ab_epochs), 2), round(max(ab_epochs), 2)) == (0.23, 0.39, 0.25, 0.35),
+          f"v3 {v3_epochs} ablation {ab_epochs}")
+
+
 def main() -> int:
     if not METRICS.exists():
         print(f"metrics file missing: {METRICS}")
@@ -332,6 +453,7 @@ def main() -> int:
     check("Ensemble 2 512 FP", d["Ensemble (BERT + Dual Coh)"]["FP"] == 512)
 
     verify_notebook_numbers(readme, b)
+    verify_ablation_and_intervals(readme, data)
 
     print("\n" + "=" * 72)
     if failures:
@@ -339,7 +461,7 @@ def main() -> int:
         for f in failures:
             print(f"  - {f}")
         return 1
-    print(f"ALL {checks} CHECKS PASSED — README numbers match the committed artifacts.")
+    print(f"ALL {checks} CHECKS PASSED — README, FINDINGS and paper numbers checked here match the committed artifacts.")
     return 0
 
 

@@ -1,8 +1,8 @@
 # Findings — Evidence Index
 
-Every headline claim in the README, traced to its numbers and artifacts. All test-set figures come from a single frozen evaluation pass over `test_unseen.csv` (19,998 domains), committed in [`reports/metrics/complete_evaluation_metrics.json`](../reports/metrics/complete_evaluation_metrics.json) and reproduced by `scripts/verify_results.py`.
+Every headline claim in the README, traced to its numbers and artifacts. The test-set figures of the seven systems come from a single frozen evaluation pass over `test_unseen.csv` (19,998 domains), committed in [`reports/metrics/complete_evaluation_metrics.json`](../reports/metrics/complete_evaluation_metrics.json); the ablation model (F8) was scored later by its own notebook. `scripts/verify_results.py` checks both. 95% bootstrap intervals for every threshold metric are in [`reports/metrics/bootstrap_ci.json`](../reports/metrics/bootstrap_ci.json) and README §5; they cover test-set sampling noise only, not training-run noise.
 
-Numbering note: README §6 numbers its findings F1–F7 differently (README F6 = the ensemble paragraph, which lives under F4 here; README F7 = this file's F6; this file's F7 is the literature-gap statement and has no README counterpart).
+Numbering note: README §6 numbers its findings F1–F7 differently (README F6 = the ensemble paragraph, which lives under F4 here; README F7 = this file's F6; this file's F7 is the literature-gap statement and has no README counterpart; F8 is the same in both).
 
 ---
 
@@ -38,7 +38,7 @@ The same feature sets perform well on the unseen non-wordlist families (93–94%
 | Binary F1 | 0.6516 | 0.6799 | +0.028 |
 | ROC-AUC | 0.7440 | 0.7671 | +0.023 |
 
-**Confounds (from the notebooks):** v3 = 2-layer char BiLSTM (hidden 320), dropout 0.5, AdamW lr 1e-4 (wd 5e-4), batch 64 × 2 accumulation, sampler weight 6.0, 0.60 non-wordlist floor enforced, up to 20 epochs (early-stopped at 8). Coherent = 1-layer char BiLSTM (hidden 128), dropout 0.4, AdamW lr 3e-4 (wd 1e-4), batch 128, sampler weight 5.2, no floor, 8 epochs. The non-wordlist guardrail families also differ (v3's covers `kraken`, `ranbyus`, `zeus-newgoz`; the Coherent notebook prints non-wordlist recall over `ranbyus` and `zeus-newgoz` only). Both best checkpoints are epoch 1; one seed each. The smaller size shows the gain is not explained by extra capacity; it does not isolate the coherence vector. The improvement spans families (`ngioweb` +7.25, `matsnu` +1.90, `pizd` +7.25 points) rather than a single outlier.
+**Confounds (from the notebooks):** v3 = 2-layer char BiLSTM (hidden 320), dropout 0.5, AdamW lr 1e-4 (wd 5e-4), batch 64 × 2 accumulation, sampler weight 6.0, 0.60 non-wordlist floor enforced, up to 20 epochs (early-stopped at 8). Coherent = 1-layer char BiLSTM (hidden 128), dropout 0.4, AdamW lr 3e-4 (wd 1e-4), batch 128, sampler weight 5.2, no floor, 8 epochs. The non-wordlist guardrail families also differ (v3's covers `kraken`, `ranbyus`, `zeus-newgoz`; the Coherent notebook prints non-wordlist recall over `ranbyus` and `zeus-newgoz` only). Both best checkpoints are epoch 1; one seed each. The smaller size shows the gain is not explained by extra capacity; it does not isolate the coherence vector (F8 changes only that). The improvement spans families (`ngioweb` +7.25, `matsnu` +1.90, `pizd` +7.25 points) rather than a single outlier.
 
 **Evidence:** master table + `detailed_metrics` in the JSON; architecture comparison in `reports/figures/model_architectures_comparison.png`; the hypothesis-verification cell inside the executed [`training/05_dual_branch_coherent.ipynb`](../training/05_dual_branch_coherent.ipynb). That cell prints 8 hand-picked domains and is weak support for the premise: benign `fishing-shop` has min-cos 0.22 and `thebankroll` mean 0.12, against `sugar-claim-mouse` −0.02 and `fieldmarry` 0.01, but benign `apple-tshirt` (min 0.07, mean 0.12) overlaps `father-base-bus` (0.05 / 0.12) and `applefriends` (0.09).
 
@@ -46,7 +46,7 @@ The same feature sets perform well on the unseen non-wordlist families (93–94%
 
 ## F3. The `matsnu` result — 0.73M beats 149.6M ModernBERT on one zero-day family
 
-**Claim:** On `matsnu` (91% of its SLDs contain one or two hyphens between dictionary words), the 0.73M Dual-Branch Coherent detects more domains than the fine-tuned 149.6M ModernBERT under a fully blind protocol (one seed, one family).
+**Claim:** On `matsnu` (91% of its SLDs contain one or two hyphens between dictionary words), the 0.73M Dual-Branch Coherent detects more domains than the fine-tuned 149.6M ModernBERT under a fully blind protocol (one seed, one family), at about three times its false-positive rate (13.77% vs 4.44%).
 
 **Numbers:**
 
@@ -56,7 +56,7 @@ The same feature sets perform well on the unseen non-wordlist families (93–94%
 | ModernBERT-Base (149.6M) | 14.15% | 283 |
 | Relative gain | | **+24.4%** (69 additional detections) |
 
-**Mechanism: not established.** An earlier version of this page described `matsnu` as undelimited concatenations (`sugarmouse`) that ModernBERT's BPE tokenizer renders as fluent subwords while near-zero FastText similarity exposes them. Nothing on disk supports that: the test CSV shows 91.3% of `matsnu` SLDs with 1–2 hyphens (e.g. `link-negotiate`, `gate-lunch-chapter`; the Coherent notebook's own examples are hyphenated), the Coherent segmenter splits on hyphens before `wordninja`, no tokenizer or feature ablation was run, and the coherence values printed in the notebook overlap between benign and DGA domains (see F2). `ngioweb` is 68% hyphenated pronounceable pseudo-words and `pizd` has no hyphens at all, so "hyphen-delimited vs unseparated" does not separate the families where the ranking reverses (`ngioweb`: ModernBERT 68.25% vs Coherent 57.10%; `pizd`: 22.65% vs 18.40%).
+**Mechanism: not established.** An earlier version of this page described `matsnu` as undelimited concatenations (`sugarmouse`) that ModernBERT's BPE tokenizer renders as fluent subwords while near-zero FastText similarity exposes them. Nothing on disk supports that: the test CSV shows 91.3% of `matsnu` SLDs with 1–2 hyphens (e.g. `link-negotiate`, `gate-lunch-chapter`; the Coherent notebook's own examples are hyphenated), the Coherent segmenter splits on hyphens before `wordninja`, no tokenizer analysis was run, the one-change ablation (F8) did not raise `matsnu` recall, and the coherence values printed in the notebook overlap between benign and DGA domains (see F2). `ngioweb` is 68% hyphenated pronounceable pseudo-words and `pizd` has no hyphens at all, so "hyphen-delimited vs unseparated" does not separate the families where the ranking reverses (`ngioweb`: ModernBERT 68.25% vs Coherent 57.10%; `pizd`: 22.65% vs 18.40%).
 
 **Evidence:** `per_family_breakdown` in the JSON; `fig4_per_family_recall_barchart.png`; Table IV in `reports/tables/final_test_detailed_metrics.csv`.
 
@@ -121,3 +121,36 @@ The validation ordering (v3 > Coherent > ModernBERT) is the reverse of the test 
 **Caveat:** F1 vs recall and family-mix differences (the cited study also held out `bigviktor`, which is a validation family here) make the two numbers non-comparable (see Limitations in the README). The qualitative point — that dictionary-in-training changes the problem — is a hypothesis this repo does not test.
 
 **Evidence:** README §2 and §5 anchors; [`docs/LITERATURE_REVIEW.md`](LITERATURE_REVIEW.md) §4–5 (source figures as recorded there; not re-checked against the papers in this audit).
+
+---
+
+## F8. A one-change ablation does not show that the coherence branch helps
+
+**Claim:** Adding only Coherent's coherence branch to v3 moved test and validation wordlist recall in opposite directions and did not raise `matsnu` recall.
+
+**Numbers** (95% bootstrap intervals in parentheses):
+
+| | v3 | v3 + coherence |
+| :--- | :---: | :---: |
+| Val WL macro | 38.92% (37.7–40.1) | 35.16% (33.9–36.3) |
+| Test WL macro | 25.57% (24.5–26.6) | 28.90% (27.9–29.9) |
+| `ngioweb` | 49.85% (47.6–52.0) | 57.45% (55.2–59.6) |
+| `pizd` | 11.15% (9.8–12.6) | 15.05% (13.5–16.7) |
+| `matsnu` | 15.70% (14.1–17.3) | 14.20% (12.7–15.8) |
+| Test benign FPR | 14.45% (13.8–15.2) | 12.77% (12.1–13.4) |
+| Test ROC-AUC | 0.7440 | 0.7668 (0.762–0.772) |
+
+Recall on test at a matched benign false-positive rate (the ablation model's threshold moved to each reference system's rate):
+
+| False-positive rate | System | `ngioweb` | `pizd` | `matsnu` |
+| :---: | :--- | :---: | :---: | :---: |
+| 4.44% | ModernBERT-Base | 68.25% | 22.65% | 14.15% |
+| 4.44% | v3 + coherence | 28.10% (26.2–30.0) | 5.75% (4.8–6.9) | 9.15% (7.9–10.4) |
+| 13.77% | Dual-Branch Coherent | 57.10% | 18.40% | 17.60% |
+| 13.77% | v3 + coherence | 59.40% (57.3–61.6) | 16.15% (14.5–17.8) | 14.70% (13.2–16.2) |
+| 14.45% | Dual-Branch v3 | 49.85% | 11.15% | 15.70% |
+| 14.45% | v3 + coherence | 60.55% (58.4–62.6) | 16.45% (14.8–18.1) | 14.95% (13.4–16.6) |
+
+**Caveats:** one run per arm; the same seed value does not give the same initial weights or batch order once parameters are added; the run used a later software stack (PyTorch 2.11, Python 3.13) than v3 (Python 3.12.13, library versions not recorded); it was run after the test results were known. Coherent and v3 have no saved per-sample scores, so Coherent and ModernBERT are not compared at a matched rate here.
+
+**Evidence:** [`training/experiments/06_ablation_v3_plus_coherence.ipynb`](../training/experiments/06_ablation_v3_plus_coherence.ipynb), [`training/results/ablation_metrics.json`](../training/results/ablation_metrics.json), `scripts/bootstrap_ci.py`.

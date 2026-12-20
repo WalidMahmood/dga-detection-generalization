@@ -1,0 +1,37 @@
+==============================================================================
+ABLATION RESULT: v3 + coherence branch (one change vs v3, seed 42, one run)
+==============================================================================
+Params 4,410,818   (v3 4,389,762 | Coherent 729,026 | ModernBERT ~149.6M)
+
+                              val WL macro  test WL macro  test benign acc  test AUC
+v3 (reference)                      0.3892         0.2557           0.8555    0.7440
+v3 + coherence (this run)           0.3516         0.2890           0.8723    0.7668
+Coherent (reference)                0.3484         0.3103           0.8623    0.7671
+ModernBERT (reference)              0.2605         0.3502           0.9556    0.8330
+
+This run, 95% bootstrap CI: val WL [0.339, 0.363]  test WL [0.279, 0.300]  test benign FPR [0.121, 0.134]  test AUC [0.762, 0.772]
+Change vs v3: val -0.0377   test +0.0333
+
+Test per family (recall at prob >= 0.5):
+  family          v3  this run            95% CI  Coherent  ModernBERT
+  ngioweb      0.498     0.575    [0.553, 0.598]     0.571       0.682
+  pizd         0.112     0.150    [0.136, 0.168]     0.184       0.227
+  matsnu       0.157     0.142    [0.126, 0.158]     0.176       0.141
+  tinba                  0.999
+  murofet                1.000
+  benign FPR 0.1277 (1277 false positives); v3 had 1,445, Coherent 1,377
+
+Matched benign FPR on test (threshold = benign quantile on test):
+  1%                       thr 0.8916 FPR 0.0100 | ngioweb 0.043 pizd 0.011 matsnu 0.033
+  5%                       thr 0.7413 FPR 0.0500 | ngioweb 0.307 pizd 0.065 matsnu 0.097
+  10%                      thr 0.5771 FPR 0.1000 | ngioweb 0.503 pizd 0.119 matsnu 0.128
+  ModernBERT@0.5 (4.44%)   thr 0.7621 FPR 0.0444 | ngioweb 0.281 pizd 0.058 matsnu 0.091
+  Coherent@0.5 (13.77%)    thr 0.4790 FPR 0.1377 | ngioweb 0.594 pizd 0.162 matsnu 0.147
+  v3@0.5 (14.45%)          thr 0.4663 FPR 0.1445 | ngioweb 0.606 pizd 0.165 matsnu 0.149
+
+Gate (weight on char branch) val: overall 0.231 | wordlist 0.239 | non-wordlist 0.227 | benign 0.230   (v3 overall 0.195)
+Val WL macro by epoch: 0.318, 0.352, 0.334, 0.307, 0.304, 0.300, 0.253, 0.278, 0.263
+v3 by epoch:           0.389, 0.330, 0.319, 0.314, 0.280, 0.254, 0.266, 0.229
+
+Reading this: one seed. The CIs show test-set noise only. v3's own val score moved 0.23-0.39
+between epochs of one run, so treat a difference smaller than the CI width as no effect.
