@@ -5,7 +5,8 @@
 Resampling is stratified by family. For any metric that depends only on which domains
 were classified correctly, resampling a family's n domains with replacement is the same
 as drawing its correct count from Binomial(n, observed recall), so no per-sample scores
-are needed. ROC-AUC and PR-AUC do need per-sample scores and are not computed here.
+are needed. ROC-AUC, PR-AUC and recall at matched false-positive rates do need
+per-sample scores; scripts/rescore_and_intervals.py computes those.
 
 The intervals describe test-set sampling noise only. Every model is one training run,
 so they say nothing about how much a re-trained model would differ.
@@ -86,17 +87,10 @@ def main() -> None:
     val = {"Dual-Branch (v3)": val_metrics(v3_val_recall(), rng),
            ABLATION: val_metrics(abl["val"]["per_family_recall"], rng)}
 
-    # Ablation recall at matched benign FPR. The threshold is held fixed, so these intervals do
-    # not include the uncertainty of choosing it.
-    matched = {row["target"]: {f: interval(row[f], rng.binomial(TEST_N[f], row[f], N_RESAMPLES) / TEST_N[f])
-                               for f in ("ngioweb", "pizd", "matsnu")}
-               for row in abl["matched_fpr_test_threshold_from_test"]}
-
     OUT.write_text(json.dumps({
         "method": "percentile bootstrap, stratified by family, drawn as binomial counts",
         "note": "test-set sampling noise only; one training run per model",
         "n_resamples": N_RESAMPLES, "seed": SEED, "test": test, "val": val,
-        "matched_fpr_ablation": matched,
     }, indent=2) + "\n", encoding="utf-8")
 
     cols = ["ngioweb", "pizd", "matsnu", "tinba", "murofet", "wl_macro", "zero_shot_wl", "non_wl_macro", "benign_fpr", "f1"]

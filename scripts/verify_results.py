@@ -18,6 +18,10 @@ Checks:
   5. The one-change ablation (training/results/ablation_metrics.json) and the 95%
      intervals (reports/metrics/bootstrap_ci.json) as they appear in README.md,
      docs/FINDINGS.md and paper/paper.tex.
+  6. ROC-AUC / PR-AUC intervals and recall at matched false-positive rates
+     (reports/metrics/score_intervals.json): the re-scoring checks it recorded, the
+     table rows in README, FINDINGS and paper, and the comparisons the text states
+     (who is ahead, level or behind, at which rates).
 
 Run from the repository root:  python scripts/verify_results.py
 Exits non-zero on any mismatch. No dataset, weights, or GPU required.
@@ -313,35 +317,9 @@ def verify_ablation_and_intervals(readme: str, data: dict) -> None:
         md = f"| {cell(p3, c3, '%', chr(8211))} | {cell(pa, ca, '%', chr(8211))} |"
         check(f"paper ablation row: {label}", tex in paper, tex)
         check(f"README + FINDINGS ablation row: {label}", md in readme and md in findings, md)
-    auc = abl["bootstrap_95ci"]["test"]["roc_auc"]
-    auc_cell = f"{t['roc_auc']:.4f} ({auc['lo']:.3f}--{auc['hi']:.3f})"
-    check("paper ablation ROC-AUC with interval", auc_cell in paper, auc_cell)
-
-    # matched false-positive rate
-    by_target = {r["target"]: r for r in abl["matched_fpr_test_threshold_from_test"]}
-    by_val = {r["target"]: r for r in abl["matched_fpr_test_threshold_from_val"]}
-    spread = 0.0
-    for target in ("ModernBERT@0.5 (4.44%)", "Coherent@0.5 (13.77%)", "v3@0.5 (14.45%)"):
-        m = ci["matched_fpr_ablation"][target]
-        fams = ("ngioweb", "pizd", "matsnu")
-        tex = "v3 + coh. & " + " & ".join(
-            f"{by_target[target][f] * 100:.2f} ({pct(m[f]['lo'])}--{pct(m[f]['hi'])})" for f in fams) + " \\\\"
-        check(f"paper matched-FPR row: {target}", tex in paper, tex)
-        spread = max([spread] + [abs(by_target[target][f] - by_val[target][f]) * 100 for f in fams])
-    check("matched-FPR: val-chosen thresholds move recall by at most 1.2 points", spread <= 1.2 + 1e-6, f"{spread:.3f}")
-
-    # differences quoted in the text
-    ref = {k: data["per_family_breakdown"][k] for k in data["per_family_breakdown"]}
-    coh, bert = ref["Dual-Branch Coherent"], ref["ModernBERT-Base"]
-    at_v3, at_coh, at_bert = (by_target[x] for x in
-                              ("v3@0.5 (14.45%)", "Coherent@0.5 (13.77%)", "ModernBERT@0.5 (4.44%)"))
     quoted = [("test WL gain 3.33", t["wordlist_macro_recall"] - a["wl_macro"]["point"], 3.33),
               ("val WL loss 3.77", nbv["Dual-Branch v3"][0] - v["wordlist_macro_recall"], 3.77),
-              ("FPR reduction 1.68", (1 - v3_t["legit"]) - t["benign_fpr"], 1.68),
-              ("ngioweb +10.7 at v3 FPR", at_v3["ngioweb"] - v3_t["ngioweb"], 10.7),
-              ("pizd +5.3 at v3 FPR", at_v3["pizd"] - v3_t["pizd"], 5.3),
-              ("matsnu 2.9 below Coherent", coh["matsnu"] - at_coh["matsnu"], 2.9),
-              ("matsnu 5.0 below ModernBERT", bert["matsnu"] - at_bert["matsnu"], 5.0)]
+              ("FPR reduction 1.68", (1 - v3_t["legit"]) - t["benign_fpr"], 1.68)]
     for label, got, want in quoted:
         check(f"quoted difference: {label}", close(got * 100, want, tol=0.011), f"computed {got * 100:.3f}")
     v3_epochs = [float(x) for x in re.findall(r"Epoch \d+ .*?wordlist macro ([\d.]+)", v3_nb)]
@@ -350,6 +328,176 @@ def verify_ablation_and_intervals(readme: str, data: dict) -> None:
           bool(v3_epochs) and (round(min(v3_epochs), 2), round(max(v3_epochs), 2),
                                round(min(ab_epochs), 2), round(max(ab_epochs), 2)) == (0.23, 0.39, 0.25, 0.35),
           f"v3 {v3_epochs} ablation {ab_epochs}")
+
+
+def verify_score_intervals(readme: str, data: dict) -> None:
+    """ROC/PR-AUC intervals, matched-false-positive-rate recall and the claims built on them."""
+    print("\n== ROC/PR-AUC intervals and matched false-positive rates ==")
+    try:
+        si = json.loads((REPO / "reports" / "metrics" / "score_intervals.json").read_text(encoding="utf-8"))
+        abl = json.loads((TRAINING / "results" / "ablation_metrics.json").read_text(encoding="utf-8"))
+        paper = (REPO / "paper" / "paper.tex").read_text(encoding="utf-8")
+        findings = (REPO / "docs" / "FINDINGS.md").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError) as e:
+        check("score-interval artifacts readable", False, str(e))
+        return
+    T, V, chk = si["test"], si["val"], si["checks"]
+    MB, COH, V3, ABL = "ModernBERT-Base", "Dual-Branch Coherent", "Dual-Branch (v3)", "v3 + coherence (ablation)"
+    FAMS = ("ngioweb", "pizd", "matsnu")
+
+    # the re-scored scores are the committed ones
+    check("re-scoring: v3 validation wordlist macro 0.3892 (CPU)", close(chk["v3_val_wordlist_macro_cpu"], 0.3892, tol=5e-5),
+          str(chk["v3_val_wordlist_macro_cpu"]))
+    diffs = chk["test_table_max_diff"]
+    check("re-scoring reproduces the committed test table for all seven systems",
+          len(diffs) == 7 and all(d["family_recall"] <= 1e-3 and d["roc_auc"] <= 5e-4 and d["pr_auc"] <= 5e-4
+                                  for d in diffs.values()), str(diffs))
+    committed = {r["Model"]: r for r in data["detailed_metrics"]}
+    committed[ABL] = {"ROC-AUC": abl["test"]["roc_auc"], "PR-AUC (AP)": abl["test"]["pr_auc"]}
+    bad = [s for s in committed if not (close(T["ranking"][s]["roc_auc"]["point"], committed[s]["ROC-AUC"], 5e-4)
+                                        and close(T["ranking"][s]["pr_auc"]["point"], committed[s]["PR-AUC (AP)"], 5e-4))]
+    check("test ROC-AUC and PR-AUC points equal the committed values", not bad, str(bad))
+    ab_bad = []
+    for row in abl["matched_fpr_test_threshold_from_test"]:
+        key = {"1%": "1%", "5%": "5%", "10%": "10%", "ModernBERT@0.5 (4.44%)": "ModernBERT@0.5",
+               "Coherent@0.5 (13.77%)": "Coherent@0.5", "v3@0.5 (14.45%)": "v3@0.5"}[row["target"]]
+        ab_bad += [f"{key}/{f}" for f in FAMS if not close(T["matched_fpr"][ABL][key][f]["point"], row[f], 1e-9)]
+    check("ablation matched-rate recall equals the ablation notebook's own values", not ab_bad, str(ab_bad))
+    outside = [f"{split}/{s}/{m}" for split, S in (("test", T), ("val", V)) for s in S["ranking"]
+               for m, x in S["ranking"][s].items() if not x["lo"] <= x["point"] <= x["hi"]]
+    check("every ROC/PR-AUC point lies inside its interval", not outside, str(outside[:3]))
+    check("all 8 systems have ranking and matched-rate results on both splits",
+          all(len(S["ranking"]) == 8 and len(S["matched_fpr"]) == 8 for S in (T, V)))
+
+    # tables, as printed
+    names = {"Random Forest": ("Random Forest", "Rand.\\ Forest"), "XGBoost": ("XGBoost", "XGBoost"),
+             V3: ("Dual-Branch v3", "Dual v3"), ABL: (ABL, "v3 + coh."), COH: (COH, "Dual Coherent"),
+             MB: (MB, "ModernBERT"), "Ensemble (BERT + Dual v3)": ("Ensemble 1 (BERT + v3)", "Ensemble 1"),
+             "Ensemble (BERT + Dual Coh)": ("Ensemble 2 (BERT + Coh)", "Ensemble 2")}
+    auc = lambda x, d: f"{x['point']:.4f} ({x['lo']:.3f}{d}{x['hi']:.3f})"
+    rec = lambda x, d, u="": f"{x['point'] * 100:.2f}{u} ({x['lo'] * 100:.1f}{d}{x['hi'] * 100:.1f})"
+    en = "\u2013"
+    for s, (md_name, tex_name) in names.items():
+        cells = lambda d: [auc(T["ranking"][s]["roc_auc"], d), auc(T["ranking"][s]["pr_auc"], d), auc(V["ranking"][s]["roc_auc"], d)]
+        check(f"paper ROC/PR-AUC row: {tex_name}", f"{tex_name} & " + " & ".join(cells("--")) + " \\\\" in paper)
+        check(f"README ROC/PR-AUC row: {md_name}", f"| {md_name} | " + " | ".join(cells(en)) + " |" in readme)
+    rate = lambda S, t: f"{S['targets'][t] * 100:.2f}"
+    four = (MB, COH, V3, ABL)
+    for t in ("1%", "ModernBERT@0.5", "Coherent@0.5", "v3@0.5"):
+        label = t if t.endswith("%") else rate(T, t) + "%"
+        for s in four:
+            cols = [T["matched_fpr"][s][t][f] for f in (*FAMS, "wl_macro")]
+            tex = f"{names[s][1]} & " + " & ".join(rec(c, "--") for c in cols) + " \\\\"
+            md = f"| {label} | {names[s][0]} | " + " | ".join(rec(c, en, "%") for c in cols) + " |"
+            check(f"paper matched-rate row: {label} {names[s][1]}", tex in paper)
+            check(f"README matched-rate row: {label} {names[s][0]}", md in readme)
+            if s in (V3, ABL):
+                check(f"FINDINGS matched-rate row: {label} {names[s][0]}", md in findings)
+    for S, split in ((V, "Validation"), (T, "Test")):
+        for s in four:
+            cells = [S["matched_fpr"][s][t]["wl_macro"] for t in ("1%", "5%", "10%", "v3@0.5")]
+            tex = f"{names[s][1]} & " + " & ".join(rec(c, "--") for c in cells) + " \\\\"
+            md = f"| {split} | {names[s][0]} | " + " | ".join(rec(c, en, "%") for c in cells) + " |"
+            check(f"paper validation/test matched row: {split} {names[s][1]}", tex in paper)
+            check(f"README + FINDINGS validation/test matched row: {split} {names[s][0]}", md in readme and md in findings)
+    for lab, S, m in (("Test ROC-AUC", T, "roc_auc"), ("Test PR-AUC", T, "pr_auc"), ("Val ROC-AUC", V, "roc_auc")):
+        r = S["ranking"]
+        check(f"paper ablation row: {lab}", f"{lab} & {auc(r[V3][m], '--')} & {auc(r[ABL][m], '--')} \\\\" in paper)
+        md = f"| {lab} | {auc(r[V3][m], en)} | {auc(r[ABL][m], en)} |"
+        check(f"README + FINDINGS ablation row: {lab}", md in readme and md in findings)
+
+    # the claims the text makes, against the data
+    d = lambda S, a, b: S["paired_differences"][f"{a} minus {b}"]
+    m_ = lambda S, a, b, t, f: d(S, a, b)["matched_fpr"][t][f]
+    targets = list(T["targets"])
+    above = lambda x: x["lo"] > 0
+    below = lambda x: x["hi"] < 0
+    level = lambda x: x["lo"] <= 0 <= x["hi"]
+    check("ModernBERT is ahead of Coherent on ngioweb and pizd at every matched rate",
+          all(below(m_(T, COH, MB, t, f)) for t in targets for f in ("ngioweb", "pizd")))
+    check("ModernBERT is ahead of Coherent on matsnu at every matched rate except 1%",
+          all(below(m_(T, COH, MB, t, "matsnu")) for t in targets if t != "1%"))
+    check("ModernBERT and Coherent are level on matsnu at 1%", level(m_(T, COH, MB, "1%", "matsnu")))
+    check("ModernBERT's wordlist macro-recall is highest of the four at every matched rate, on both splits",
+          all(S["matched_fpr"][MB][t]["wl_macro"]["point"] > max(S["matched_fpr"][s][t]["wl_macro"]["point"] for s in (COH, V3, ABL))
+              for S in (T, V) for t in S["targets"]))
+    check("ensembles do not exceed ModernBERT on any family at ModernBERT's rate",
+          all(T["matched_fpr"][e]["ModernBERT@0.5"][f]["point"] < T["matched_fpr"][MB]["ModernBERT@0.5"][f]["point"]
+              for e in ("Ensemble (BERT + Dual v3)", "Ensemble (BERT + Dual Coh)") for f in FAMS))
+    rates = ("ModernBERT@0.5", "Coherent@0.5", "v3@0.5", "ablation@0.5", "5%", "10%")
+    check("ablation adds recall on ngioweb and pizd over v3 at every test rate from 4.44% up",
+          all(above(m_(T, ABL, V3, t, f)) for t in rates for f in ("ngioweb", "pizd")))
+    check("ablation does not change matsnu recall relative to v3 at any test rate", all(level(m_(T, ABL, V3, t, "matsnu")) for t in targets))
+    check("ablation is level with v3 at 1% on test (wordlist macro)", level(m_(T, ABL, V3, "1%", "wl_macro")))
+    check("ablation validation wordlist macro vs v3: behind at 13-15%, level at 5% and 10%, ahead at 1%",
+          below(m_(V, ABL, V3, "v3@0.5", "wl_macro")) and below(m_(V, ABL, V3, "ablation@0.5", "wl_macro"))
+          and level(m_(V, ABL, V3, "5%", "wl_macro")) and level(m_(V, ABL, V3, "10%", "wl_macro"))
+          and above(m_(V, ABL, V3, "1%", "wl_macro")))
+    check("ablation ROC-AUC vs v3: higher on test, lower on validation",
+          above(d(T, ABL, V3)["roc_auc"]) and below(d(V, ABL, V3)["roc_auc"]))
+    check("Coherent beats v3 on test at every matched rate from 4.44% up, on all three families",
+          all(above(m_(T, COH, V3, t, f)) for t in rates for f in FAMS))
+    check("v3 beats Coherent on validation at 10% and above, level at 4.58% and 5%",
+          all(below(m_(V, COH, V3, t, "wl_macro")) for t in ("10%", "v3@0.5", "Coherent@0.5"))
+          and level(m_(V, COH, V3, "5%", "wl_macro")) and level(m_(V, COH, V3, "ModernBERT@0.5", "wl_macro")))
+    check("validation ROC-AUC ranks v3 above ModernBERT (the reverse of test)",
+          V["ranking"][V3]["roc_auc"]["point"] > V["ranking"][MB]["roc_auc"]["point"]
+          and T["ranking"][V3]["roc_auc"]["point"] < T["ranking"][MB]["roc_auc"]["point"])
+
+    # robustness to choosing the threshold on validation instead
+    spread = max(abs(T["matched_fpr"][s][t][f]["point"] - si["val_chosen_threshold_on_test"][s][t][f]) * 100
+                 for s in four for t in ("ModernBERT@0.5", "Coherent@0.5", "v3@0.5") for f in FAMS)
+    spread_1 = max(abs(T["matched_fpr"][s]["1%"][f]["point"] - si["val_chosen_threshold_on_test"][s]["1%"][f]) * 100
+                   for s in four for f in FAMS)
+    check("val-chosen thresholds move test recall by at most 1.2 points at 4.44-14.45%", spread <= 1.2 + 1e-6, f"{spread:.3f}")
+    check("val-chosen thresholds move test recall by at most 2.65 points at 1%", close(spread_1, 2.65, 1e-6), f"{spread_1:.3f}")
+
+    # numbers quoted in the text
+    quoted = [
+        ("ablation ngioweb +10.7 over v3 at v3's rate", m_(T, ABL, V3, "v3@0.5", "ngioweb")["point"] * 100, 10.7),
+        ("ablation pizd +5.3 over v3 at v3's rate", m_(T, ABL, V3, "v3@0.5", "pizd")["point"] * 100, 5.3),
+        ("ablation matsnu 2.90 below Coherent at Coherent's rate", -m_(T, ABL, COH, "Coherent@0.5", "matsnu")["point"] * 100, 2.90),
+        ("ablation matsnu 5.10 below ModernBERT at ModernBERT's rate", -m_(T, ABL, MB, "ModernBERT@0.5", "matsnu")["point"] * 100, 5.10),
+        ("ModernBERT matsnu +3.90 over Coherent at ModernBERT's rate", -m_(T, COH, MB, "ModernBERT@0.5", "matsnu")["point"] * 100, 3.90),
+        ("ModernBERT matsnu +11.55 over Coherent at Coherent's rate", -m_(T, COH, MB, "Coherent@0.5", "matsnu")["point"] * 100, 11.55),
+        ("ablation vs v3 validation wordlist macro at v3's rate -2.15", m_(V, ABL, V3, "v3@0.5", "wl_macro")["point"] * 100, -2.15),
+        ("ablation vs v3 validation wordlist macro at 1% +2.40", m_(V, ABL, V3, "1%", "wl_macro")["point"] * 100, 2.40),
+        ("Coherent vs v3 validation wordlist macro at v3's rate -2.77", m_(V, COH, V3, "v3@0.5", "wl_macro")["point"] * 100, -2.77),
+        ("Coherent vs v3 test wordlist macro at v3's rate +6.18", m_(T, COH, V3, "v3@0.5", "wl_macro")["point"] * 100, 6.18),
+        ("ablation vs v3 test AUC +0.0227", d(T, ABL, V3)["roc_auc"]["point"], 0.0227),
+        ("ablation vs v3 validation AUC -0.0075", d(V, ABL, V3)["roc_auc"]["point"], -0.0075),
+        ("Coherent vs v3 test AUC +0.0231", d(T, COH, V3)["roc_auc"]["point"], 0.0231),
+        ("Coherent vs v3 validation AUC -0.0237", d(V, COH, V3)["roc_auc"]["point"], -0.0237),
+        ("ModernBERT validation false-positive rate 4.58%", V["targets"]["ModernBERT@0.5"] * 100, 4.58),
+        ("v3 validation false-positive rate 15.03%", V["targets"]["v3@0.5"] * 100, 15.03),
+        ("ablation validation false-positive rate 13.41%", V["targets"]["ablation@0.5"] * 100, 13.41),
+        ("Coherent wordlist macro at ModernBERT's rate 15.22%", T["matched_fpr"][COH]["ModernBERT@0.5"]["wl_macro"]["point"] * 100, 15.22),
+        ("ModernBERT wordlist macro at its own rate 35.08%", T["matched_fpr"][MB]["ModernBERT@0.5"]["wl_macro"]["point"] * 100, 35.08),
+    ]
+    for label, got, want in quoted:
+        tol = 0.011 if abs(want) > 1 else 5e-5
+        check(f"quoted number: {label}", close(got, want, tol), f"computed {got:.4f}")
+    # intervals quoted in the paper text, as "lo--hi" of the paired difference
+    span = lambda x, k=100: f"{min(abs(x['lo']), abs(x['hi'])) * k:.{2 if k == 100 else 3}f}--{max(abs(x['lo']), abs(x['hi'])) * k:.{2 if k == 100 else 3}f}"
+    quoted_spans = [
+        ("ablation vs v3 test AUC", span(d(T, ABL, V3)["roc_auc"], 1)),
+        ("ablation vs v3 validation AUC", span(d(V, ABL, V3)["roc_auc"], 1)),
+        ("Coherent vs v3 test AUC", span(d(T, COH, V3)["roc_auc"], 1)),
+        ("Coherent vs v3 validation AUC", span(d(V, COH, V3)["roc_auc"], 1)),
+        ("ModernBERT over Coherent on matsnu at 4.44%", span(m_(T, COH, MB, "ModernBERT@0.5", "matsnu"))),
+        ("ModernBERT over Coherent on matsnu at 13.77%", span(m_(T, COH, MB, "Coherent@0.5", "matsnu"))),
+        ("ablation below Coherent on matsnu at 13.77%", span(m_(T, ABL, COH, "Coherent@0.5", "matsnu"))),
+        ("ablation below ModernBERT on matsnu at 4.44%", span(m_(T, ABL, MB, "ModernBERT@0.5", "matsnu"))),
+        ("ablation vs v3 validation at v3's rate", span(m_(V, ABL, V3, "v3@0.5", "wl_macro"))),
+        ("ablation vs v3 validation at 1%", span(m_(V, ABL, V3, "1%", "wl_macro"))),
+        ("Coherent vs v3 validation at v3's rate", span(m_(V, COH, V3, "v3@0.5", "wl_macro"))),
+        ("Coherent vs v3 test at v3's rate", span(m_(T, COH, V3, "v3@0.5", "wl_macro"))),
+    ]
+    for label, text in quoted_spans:
+        check(f"paper quotes the interval: {label} ({text})", text in paper)
+    x = m_(T, COH, MB, "1%", "matsnu")
+    check("paper quotes the 1% matsnu interval (-0.85 to 1.65)",
+          f"{x['lo'] * 100:.2f}" == "-0.85" and f"{x['hi'] * 100:.2f}" == "1.65" and "$-0.85$ to 1.65" in paper)
 
 
 def main() -> int:
@@ -454,6 +602,7 @@ def main() -> int:
 
     verify_notebook_numbers(readme, b)
     verify_ablation_and_intervals(readme, data)
+    verify_score_intervals(readme, data)
 
     print("\n" + "=" * 72)
     if failures:

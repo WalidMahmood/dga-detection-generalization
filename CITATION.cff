@@ -17,9 +17,10 @@ abstract: >-
   architectures (Dual-Branch v3, 4.39M parameters; Dual-Branch Coherent, 0.73M
   parameters, with an explicit 6-dimensional FastText pairwise-cosine coherence
   vector), a fine-tuned ModernBERT-Base (149.6M), and two soft-voting ensembles.
-  On the held-out family matsnu the 0.73M coherence model detects more domains
-  than the 149.6M transformer (+24.4% relative recall, single seed), while the
-  transformer is better on aggregate F1 and benign specificity.
+  The transformer is better on F1, ROC-AUC, PR-AUC and benign specificity. At a
+  threshold of 0.50 the 0.73M coherence model detects more domains of the held-out
+  family matsnu, but at about three times the transformer's false-positive rate;
+  at matched false-positive rates the transformer is level or ahead (single seed).
 keywords:
   - DGA detection
   - domain generation algorithms
